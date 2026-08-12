@@ -1,5 +1,20 @@
 {
   "version": "7",
   "dialect": "sqlite",
-  "entries": []
+  "entries": [
+    {
+      "idx": 0,
+      "version": "6",
+      "when": 1786573937017,
+      "tag": "0000_loud_pete_wisdom",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "6",
+      "when": 1786574571523,
+      "tag": "0001_stiff_jack_flag",
+      "breakpoints": true
+    }
+  ]
 }
