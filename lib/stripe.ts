@@ -9,7 +9,7 @@ import {
   webhookEvents,
 } from "../db/schema";
 import type { BasketItem, RuntimeStatus } from "./contracts";
-import { canonicalJson, id, isoNow, sha256 } from "./crypto";
+import { id, isoNow, sha256 } from "./crypto";
 import { appendAudit, appendEvidence } from "./ledger";
 import { runtimeEnv } from "./runtime-env";
 import { ensureDatabase } from "./bootstrap";
