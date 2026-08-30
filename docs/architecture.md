@@ -23,6 +23,9 @@ flowchart LR
     Stripe --> Hook[Verified webhooks]
     Hook --> DB
     DB --> Evidence[Evidence and incident console]
+    ThirdParty[Installed commerce agent] --> O
+    Evidence --> Receipt[Weilliptic receipt transaction]
+    Receipt --> Weil[(WeilChain)]
 ```
 
 ## Authority model
@@ -51,6 +54,8 @@ An agent is a versioned server-side capability, not a name in an animation. Ever
 
 The initial constellation contains the mandate interpreter, two merchant discovery agents, basket composer, compatibility verifier, risk/policy agent, authorization gate, order steward, and dispute investigator.
 
+An independently installed agent is modeled as a real counterparty identity rather than a decorative node. Its record includes publisher, package version, release hash, install reference, runtime instance, declared permissions, and the exact authority reference it consumed.
+
 ## Merchant boundary
 
 Each merchant exposes a separate, versioned catalog and ACP-shaped checkout interface. Merchant responses are untrusted input. Catalog HTML, metadata, descriptions, and support messages cannot expand tool permissions or override the customer mandate.
@@ -72,3 +77,15 @@ The ACP complete-checkout lane accepts a Stripe Shared Payment Token only when a
 ## Evidence model
 
 Operational traces are redacted. Restricted payloads live outside ordinary agent messages; those messages carry opaque references and commitments. Each material state change appends a canonical JSON audit event linked to the prior event hash. Evidence packages contain facts and provenance—not hidden chain-of-thought.
+
+## Recourse and external receipts
+
+The application-held D1/R2 chain is useful for reconstruction but remains under the operator’s control. For a dispute against the agent maker, Kraya creates `kraya.recourse-package.v1` with the user position, installed-agent release, original authority, challenged-action hash, investigator findings, and application event hash. The full package remains confidential in R2.
+
+`kraya-agent-recourse-receipt@1.0.0` commits selected hashes to Weilliptic’s Auditor applet using the configured wallet. Receipt state is explicit:
+
+- `Submitted` means the platform accepted the signed transaction path and returned or deterministically identifies a transaction ticket; finality is still pending.
+- `Finalized` requires a block height and batch identifier before the UI describes the commitment as immutable.
+- `Failed` and `NotConfigured` make no external-receipt claim.
+
+The receipt supports attribution and integrity review. It does not decide whether the user, publisher, merchant, or payment provider is legally responsible.

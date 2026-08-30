@@ -37,3 +37,28 @@ test("sensitive values stay outside ordinary handoff payloads", async () => {
   assert.match(source, /classification/);
   assert.doesNotMatch(source, /maya\.thompson@example\.test/);
 });
+
+test("recourse binds installed-agent identity, exact authority, and challenged action", async () => {
+  const workflow = await read("lib/workflow.ts");
+  const ui = await read("app/KrayaApp.tsx");
+  assert.match(workflow, /unauthorized_payment_reuse/);
+  assert.match(workflow, /kraya\.recourse-package\.v1/);
+  assert.match(workflow, /runtimeInstance/);
+  assert.match(workflow, /releaseHash/);
+  assert.match(workflow, /single_use_replay/);
+  assert.match(workflow, /containsPaymentCredentials:\s*false/);
+  assert.match(ui, /Mainstream agent log/);
+  assert.match(ui, /Weilliptic receipt/);
+  assert.match(ui, /still determines fault and remedy/i);
+});
+
+test("Weilliptic receipt path signs commitments and distinguishes submission from finality", async () => {
+  const source = await read("lib/weilliptic.ts");
+  assert.match(source, /kraya-agent-recourse-receipt@1\.0\.0/);
+  assert.match(source, /secp256k1\.sign/);
+  assert.match(source, /x-non-blocking/);
+  assert.match(source, /transactionTicket/);
+  assert.match(source, /status:\s*finalized\s*\?\s*"Finalized"\s*:\s*"Submitted"/);
+  assert.match(source, /contains_payment_credentials:\s*false/);
+  assert.doesNotMatch(source, /secret_key\s*[:=]\s*["'][0-9a-f]{32,}/i);
+});

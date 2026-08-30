@@ -39,3 +39,9 @@ Kraya records enough structure to reconstruct a purchase while minimizing duplic
 - missing dependency or handoff;
 - altered copy of an evidence object;
 - cross-customer mission access.
+
+## Counterparty recourse
+
+The featured adverse case assumes the agent maker may be the challenged party and therefore cannot be the sole custodian of decisive evidence. The recourse package binds the installed agent’s release and runtime identity to the user’s exact authority and the challenged action. It contains no PAN, CVC, raw payment token, delivery address, or model chain-of-thought.
+
+Only commitments and non-secret identifiers are sent to the Weilliptic Auditor applet. The wallet export is a hosted secret, never a browser value, log field, evidence object, or repository file. A submitted transaction is not described as immutable until finality metadata is present. Even a finalized receipt is evidence of a commitment, not an automated liability ruling.

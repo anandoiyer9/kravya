@@ -13,6 +13,7 @@ import { id, isoNow, sha256 } from "./crypto";
 import { appendAudit, appendEvidence } from "./ledger";
 import { runtimeEnv } from "./runtime-env";
 import { ensureDatabase } from "./bootstrap";
+import { weillipticConfigured } from "./weilliptic";
 
 export class PaymentProviderError extends Error {
   constructor(public readonly code: string, message: string) {
@@ -32,6 +33,7 @@ export async function getRuntimeStatus(): Promise<RuntimeStatus> {
       stripeWebhook: env.STRIPE_WEBHOOK_SECRET ? "configured" : "not_configured",
       agenticCommerce:
         env.STRIPE_AGENTIC_COMMERCE_ENABLED === "true" ? "entitled" : "not_enabled",
+      weilliptic: weillipticConfigured() ? "configured" : "not_configured",
       model: env.OPENAI_MODEL || "gpt-5.6-luna",
     };
   } catch {
@@ -42,6 +44,7 @@ export async function getRuntimeStatus(): Promise<RuntimeStatus> {
       stripeWebhook: env.STRIPE_WEBHOOK_SECRET ? "configured" : "not_configured",
       agenticCommerce:
         env.STRIPE_AGENTIC_COMMERCE_ENABLED === "true" ? "entitled" : "not_enabled",
+      weilliptic: weillipticConfigured() ? "configured" : "not_configured",
       model: env.OPENAI_MODEL || "gpt-5.6-luna",
     };
   }

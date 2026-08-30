@@ -10,7 +10,32 @@ type Runtime = {
   stripe: string;
   stripeWebhook: string;
   agenticCommerce: string;
+  weilliptic: string;
   model: string;
+};
+
+type Receipt = {
+  incidentId: string;
+  receiptVersion: string;
+  subjectHash: string;
+  walletAddress?: string;
+  chainStatus: string;
+  transactionTicket?: string;
+  blockHeight?: number;
+  batchId?: string;
+  txIndex?: number;
+  failureCode?: string;
+  recordedAt?: string;
+};
+
+type RecourseFinding = {
+  userClaim?: string;
+  installedAgent?: { displayName?: string; version?: string; publisher?: string; runtimeInstance?: string; releaseHash?: string };
+  originalAuthority?: { approvalHash?: string; basketHash?: string; amountCents?: number; sellerScope?: string[]; expiresAt?: string; useLimit?: number };
+  challengedAction?: { item?: string; merchant?: string; amountCents?: number; saleTerms?: string; actionHash?: string };
+  authorityEvaluation?: { covered?: boolean; violations?: Array<{ code?: string; expected?: unknown; observed?: unknown }> };
+  sensitiveDataBoundary?: { rawCardRecorded?: boolean; agentReceived?: string; disclosureMode?: string };
+  recoursePath?: string[];
 };
 
 type Item = {
@@ -51,6 +76,7 @@ type MissionView = {
   evidence: Array<{ id: string; kind: string; classification: string; contentHash: string; contentRef: string; createdAt: string }>;
   audit: Array<{ id: number; sequence: number; actorType: string; actorId: string; action: string; eventHash: string; previousHash?: string; createdAt: string }>;
   incidents: Array<{ id: string; kind: string; summary: string; findings: Record<string, unknown>; createdAt: string }>;
+  receipts: Receipt[];
   agents: Array<{ key: string; displayName: string; purpose: string; authority: string }>;
   auditVerification: { verified: boolean; eventCount: number; headHash: string | null; failures: string[] };
 };
@@ -170,7 +196,7 @@ export function KrayaApp() {
         <nav className="nav-tabs" aria-label="Workspace views">
           {(["shop", "network", "evidence", "incidents"] as Tab[]).map((item) => (
             <button key={item} className={tab === item ? "active" : ""} onClick={() => setTab(item)} disabled={!mission && item !== "shop"}>
-              {item === "network" ? "Agent network" : titleCase(item)}
+              {item === "network" ? "Agent network" : item === "incidents" ? "Recourse" : titleCase(item)}
               {mission && item === "evidence" && <em>{mission.audit.length}</em>}
             </button>
           ))}
@@ -178,7 +204,7 @@ export function KrayaApp() {
         <div className="runtime-compact">
           <span><i className={runtime?.database === "ready" ? "online" : ""} />D1</span>
           <span><i className={runtime?.stripe === "configured" ? "online" : "standby"} />Stripe</span>
-          <button className="avatar" aria-label="Synthetic customer profile">MT</button>
+          <button className="avatar" aria-label="Customer profile">MT</button>
         </div>
       </header>
 
@@ -214,8 +240,9 @@ export function KrayaApp() {
                 </ul>
               </div>
               <div className="sidebar-section assurance-card">
-                <div className="assurance-head"><Seal ok={mission.auditVerification.verified} /><div><b>Evidence chain</b><span>{mission.auditVerification.verified ? "Verified end to end" : "Verification failed"}</span></div></div>
+                <div className="assurance-head"><Seal ok={mission.auditVerification.verified} /><div><b>Application chain</b><span>{mission.auditVerification.verified ? "Internally consistent" : "Verification failed"}</span></div></div>
                 <code>{short(mission.auditVerification.headHash, 15)}</code>
+                <small className="assurance-scope">Maker-controlled until a Weilliptic receipt commits the case.</small>
               </div>
               <button className="secondary-button new-mission" onClick={() => { setMission(null); history.replaceState({}, "", "/"); }}>Start another mission</button>
             </aside>
@@ -245,7 +272,7 @@ function Landing({ intent, setIntent, begin, busy, runtime }: { intent: string; 
       <div className="hero-image"><Image src="/kraya-office.png" alt="Warm walnut home office with ergonomic chair and terracotta rug" fill priority sizes="(max-width: 760px) 100vw, 55vw" /><span className="image-note">The home office mission · 2 merchants · 9 agents</span></div>
     </section>
     <section className="mandate-composer">
-      <div className="composer-heading"><div><span className="eyebrow">Begin a purchase mission</span><h2>What should Kraya assemble?</h2></div><span className="provider-note">{runtime?.openai === "configured" ? runtime.model : "Curated scenario available · OpenAI optional"}</span></div>
+      <div className="composer-heading"><div><span className="eyebrow">Begin a purchase mission</span><h2>What should Kraya assemble?</h2></div><span className="provider-note">{runtime?.openai === "configured" ? "Natural-language interpretation configured" : "Curated scenario available · interpretation optional"}</span></div>
       <textarea value={intent} onChange={(event) => setIntent(event.target.value)} aria-label="Purchase mandate" />
       <div className="composer-footer">
         <div className="scope-chips"><button onClick={() => setIntent(DEFAULT_INTENT)}>Home office</button><span>Budget-aware</span><span>Multi-merchant</span><span>Human approval</span></div>
@@ -312,7 +339,7 @@ function EvidenceView({ mission }: { mission: MissionView }) {
     <div className="section-heading"><div><span className="eyebrow">Evidence workbench</span><h2>The purchase can explain itself</h2></div><div className="verified-badge"><Seal ok={mission.auditVerification.verified} /><span><b>Chain verified</b><small>{mission.auditVerification.eventCount} linked events</small></span></div></div>
     <div className="evidence-summary"><div><span>Mandate version</span><b>1</b><code>{short(mission.mandate?.structured.deliveryDeadline)}</code></div><div><span>Offer snapshots</span><b>{mission.offers.length}</b><code>{new Set(mission.offers.map((offer) => offer.catalogVersion)).size} catalogs</code></div><div><span>Evidence objects</span><b>{mission.evidence.length}</b><code>R2 + SHA-256</code></div><div><span>Audit head</span><b>#{mission.auditVerification.eventCount}</b><code>{short(mission.auditVerification.headHash)}</code></div></div>
     <div className="evidence-columns">
-      <div className="timeline-panel"><div className="panel-title"><div><span className="eyebrow">Immutable event timeline</span><h3>From intent to authority</h3></div></div><div className="timeline">{mission.audit.map((event) => <div className="event-row" key={event.id}><div className="event-seq">{event.sequence}</div><div><span>{event.actorType} · {event.actorId}</span><b>{titleCase(event.action.replaceAll(".", "_"))}</b><code>{short(event.eventHash, 13)}</code></div></div>)}</div></div>
+      <div className="timeline-panel"><div className="panel-title"><div><span className="eyebrow">Application-held timeline</span><h3>From intent to authority</h3></div><span className="schema-chip">mutable by operator</span></div><div className="timeline">{mission.audit.map((event) => <div className="event-row" key={event.id}><div className="event-seq">{event.sequence}</div><div><span>{event.actorType} · {event.actorId}</span><b>{titleCase(event.action.replaceAll(".", "_"))}</b><code>{short(event.eventHash, 13)}</code></div></div>)}</div></div>
       <div className="object-panel"><div className="panel-title"><div><span className="eyebrow">Frozen objects</span><h3>Evidence inventory</h3></div></div>{mission.evidence.map((item) => <div className="object-row" key={item.id}><div className="file-icon">◇</div><div><b>{titleCase(item.kind)}</b><span>{item.classification} · {new Date(item.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</span><code>{short(item.contentHash, 14)}</code></div></div>)}</div>
     </div>
   </div>;
@@ -320,14 +347,39 @@ function EvidenceView({ mission }: { mission: MissionView }) {
 
 function IncidentView({ mission, busy, investigate }: { mission: MissionView; busy: string | null; investigate: (kind: string) => void }) {
   const scenarios = [
+    ["unauthorized_payment_reuse", "The agent reused one-time payment authority", "A downloaded commerce assistant later buys an $8,499 final-sale table the customer never approved."],
     ["color_handoff_ambiguity", "The color that changed in transit", "Trace whether orange-red became red-orange during an agent handoff."],
     ["modified_catalog_copy", "The catalog copy that moved", "Compare a challenged product attribute with the committed merchant snapshot."],
     ["payment_scope_mismatch", "The amount that exceeded authority", "Challenge checkout with an amount above the customer-approved ceiling."],
   ];
-  return <div className="incident-view"><div className="section-heading"><div><span className="eyebrow">Incident lab</span><h2>When something goes wrong, ask the record</h2></div><p>Challenges are non-mutating. The investigator reads frozen evidence and reports what can—and cannot—be established.</p></div>
-    <div className="scenario-grid">{scenarios.map(([kind, title, copy], index) => <article className="scenario-card" key={kind}><span className="scenario-no">Case 0{index + 1}</span><h3>{title}</h3><p>{copy}</p><button onClick={() => investigate(kind)} disabled={Boolean(busy) || (kind === "payment_scope_mismatch" && mission.approvals.length === 0)}>{busy === kind ? "Reconstructing…" : "Run reconstruction →"}</button></article>)}</div>
-    {mission.incidents.length > 0 && <div className="findings-panel"><div className="panel-title"><div><span className="eyebrow">Investigator findings</span><h3>{mission.incidents.length} reconstruction{mission.incidents.length === 1 ? "" : "s"}</h3></div></div>{mission.incidents.map((incident) => <article className="incident-result" key={incident.id}><div><Seal /><span><b>{titleCase(incident.kind)}</b><small>{new Date(incident.createdAt).toLocaleString()}</small></span></div><p>{incident.summary}</p><pre>{JSON.stringify(incident.findings, null, 2)}</pre></article>)}</div>}
+  const featured = mission.incidents.find((incident) => incident.kind === "unauthorized_payment_reuse");
+  const receipt = featured ? mission.receipts.find((item) => item.incidentId === featured.id) : undefined;
+  return <div className="incident-view"><div className="section-heading"><div><span className="eyebrow">Recourse workbench</span><h2>When the user and agent maker disagree</h2></div><p>The question is no longer whether an agent can buy. It is whether the customer can prove which agent acted, under what authority, and where it crossed the line.</p></div>
+    <div className="scenario-grid">{scenarios.map(([kind, title, copy], index) => <article className={`scenario-card ${index === 0 ? "featured" : ""}`} key={kind}><span className="scenario-no">{index === 0 ? "Principal case" : `Case 0${index + 1}`}</span><h3>{title}</h3><p>{copy}</p><button onClick={() => investigate(kind)} disabled={Boolean(busy) || (["payment_scope_mismatch", "unauthorized_payment_reuse"].includes(kind) && mission.approvals.length === 0)}>{busy === kind ? "Building recourse case…" : index === 0 ? "Build receipt-backed case →" : "Run reconstruction →"}</button></article>)}</div>
+    {featured && <RecourseResult incident={featured} receipt={receipt} />}
+    {mission.incidents.some((incident) => incident.kind !== "unauthorized_payment_reuse") && <div className="findings-panel"><div className="panel-title"><div><span className="eyebrow">Other investigator findings</span><h3>Evidence reconstructions</h3></div></div>{mission.incidents.filter((incident) => incident.kind !== "unauthorized_payment_reuse").map((incident) => <article className="incident-result" key={incident.id}><div><Seal /><span><b>{titleCase(incident.kind)}</b><small>{new Date(incident.createdAt).toLocaleString()}</small></span></div><p>{incident.summary}</p><pre>{JSON.stringify(incident.findings, null, 2)}</pre></article>)}</div>}
   </div>;
+}
+
+function RecourseResult({ incident, receipt }: { incident: MissionView["incidents"][number]; receipt?: Receipt }) {
+  const finding = incident.findings as RecourseFinding;
+  const finalized = receipt?.chainStatus === "Finalized";
+  const receiptReady = finalized || receipt?.chainStatus === "Submitted";
+  return <section className="recourse-result">
+    <div className="recourse-title"><div><span className="eyebrow">Portable counterparty case</span><h3>User vs. installed agent publisher</h3><p>“{finding.userClaim}”</p></div><StatePill value={finding.authorityEvaluation?.covered === false ? "outside_authority" : "review"} /></div>
+    <div className="recourse-story">
+      <article><span>01 · Who acted</span><h4>{finding.installedAgent?.displayName}</h4><p>{finding.installedAgent?.publisher} · v{finding.installedAgent?.version}</p><code>{finding.installedAgent?.runtimeInstance}</code><code>release {short(finding.installedAgent?.releaseHash, 15)}</code></article>
+      <article><span>02 · What was allowed</span><h4>One approved basket</h4><p>{money(finding.originalAuthority?.amountCents ?? 0)} · {finding.originalAuthority?.useLimit} use · approved sellers only</p><code>authority {short(finding.originalAuthority?.approvalHash, 15)}</code></article>
+      <article className="challenged"><span>03 · What happened</span><h4>{finding.challengedAction?.item}</h4><p>{money(finding.challengedAction?.amountCents ?? 0)} · {finding.challengedAction?.saleTerms}</p><code>action {short(finding.challengedAction?.actionHash, 15)}</code></article>
+    </div>
+    <div className="violation-strip">{finding.authorityEvaluation?.violations?.map((violation) => <span key={violation.code}>× {titleCase(violation.code ?? "violation")}</span>)}</div>
+    <div className="proof-contrast">
+      <article className="maker-log"><span className="eyebrow">Mainstream agent log</span><h4>The maker controls the record</h4><p>Useful for operations, but the party being challenged can edit, omit, regenerate, or selectively disclose it.</p><code>application head {short((finding.originalAuthority?.basketHash ?? ""), 18)}</code></article>
+      <article className={`weilliptic-proof ${finalized ? "finalized" : ""}`}><span className="eyebrow">Weilliptic receipt</span><h4>{finalized ? "Finalized outside the maker’s system" : receiptReady ? "Submission accepted; finality pending" : "Receipt unavailable"}</h4><p>{finalized ? "Agent release, authority, challenged action, and case package are committed on WeilChain. A changed package no longer matches this receipt." : receiptReady ? "The signed transaction ticket identifies the submitted commitment. Kraya does not call it immutable until finality is confirmed." : "The application keeps the case package but makes no external immutability claim."}</p><code>subject {short(receipt?.subjectHash, 20)}</code><code>{finalized ? `block ${receipt?.blockHeight} · batch ${short(receipt?.batchId, 12)}` : `ticket ${short(receipt?.transactionTicket, 20)}`}</code></article>
+    </div>
+    <div className="recourse-footer"><div><span className="eyebrow">Sensitive-data boundary</span><p>No raw card data is placed in the case or receipt. The agent received an opaque, one-use authority reference.</p></div><div><span className="eyebrow">What happens next</span><ol>{finding.recoursePath?.map((step) => <li key={step}>{step}</li>)}</ol></div></div>
+    <p className="truth-scope">The receipt helps establish attribution, authority, sequence, and integrity. A merchant, payment provider, arbitrator, or court still determines fault and remedy.</p>
+  </section>;
 }
 
 function EmptyPanel({ title, copy }: { title: string; copy: string }) {

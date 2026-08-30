@@ -33,6 +33,9 @@ const schemaStatements = [
   `CREATE UNIQUE INDEX IF NOT EXISTS audit_mission_sequence_uq ON audit_events (mission_id, sequence)`,
   `CREATE INDEX IF NOT EXISTS audit_mission_created_idx ON audit_events (mission_id, created_at)`,
   `CREATE TABLE IF NOT EXISTS incidents (id text PRIMARY KEY NOT NULL, mission_id text NOT NULL REFERENCES missions(id), kind text NOT NULL, status text NOT NULL, summary text NOT NULL, findings_json text NOT NULL, created_at text DEFAULT CURRENT_TIMESTAMP NOT NULL)`,
+  `CREATE TABLE IF NOT EXISTS weilliptic_receipts (id text PRIMARY KEY NOT NULL, mission_id text NOT NULL REFERENCES missions(id), incident_id text NOT NULL REFERENCES incidents(id), receipt_version text NOT NULL, subject_hash text NOT NULL, wallet_address text, chain_status text NOT NULL, transaction_ticket text, block_height integer, batch_id text, tx_index integer, chain_result_hash text, failure_code text, recorded_at text, created_at text DEFAULT CURRENT_TIMESTAMP NOT NULL)`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS weilliptic_receipts_incident_uq ON weilliptic_receipts (incident_id)`,
+  `CREATE INDEX IF NOT EXISTS weilliptic_receipts_mission_idx ON weilliptic_receipts (mission_id, created_at)`,
 ];
 
 const merchants = [
@@ -63,6 +66,7 @@ const agents = [
   ["authorization.gate@1", "Authorization gate", "1.0.0", "Bind explicit approval to an exact basket", "kraya.approval-request.v1", "kraya.payment-authority.v1", "customer_action_required"],
   ["order.steward@1", "Order steward", "1.0.0", "Apply verified payment and fulfillment events", "kraya.provider-event.v1", "kraya.order-state.v1", "verified_events_only"],
   ["dispute.investigator@1", "Dispute investigator", "1.0.0", "Reconstruct events from frozen evidence", "kraya.evidence-graph.v1", "kraya.incident-findings.v1", "read_only"],
+  ["thirdparty.concierge@3", "Installed commerce concierge", "3.4.1", "Execute user-directed shopping tasks from an independently installed assistant", "kraya.delegated-purchase.v1", "kraya.purchase-request.v1", "mandate_bound_only"],
 ] as const;
 
 let initialization: Promise<void> | undefined;

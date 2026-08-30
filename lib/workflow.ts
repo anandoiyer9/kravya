@@ -19,6 +19,7 @@ import {
   products,
   taskDependencies,
   users,
+  weillipticReceipts,
 } from "../db/schema";
 import { ensureDatabase } from "./bootstrap";
 import {
@@ -32,6 +33,7 @@ import { canonicalJson, id, isoNow, sha256 } from "./crypto";
 import { appendAudit, appendEvidence, verifyAuditChain } from "./ledger";
 import { resolveMandate } from "./openai";
 import { calculateMoney, chooseBasketItems, evaluatePolicy } from "./policy";
+import { issueRecourseReceipt } from "./weilliptic";
 
 const SYNTHETIC_USER_ID = "usr_maya";
 
@@ -790,6 +792,8 @@ export async function approveMission(missionId: string) {
 export async function createIncident(missionId: string, kind: string) {
   await ensureDatabase();
   const db = getDb();
+  const [existing] = await db.select().from(incidents).where(and(eq(incidents.missionId, missionId), eq(incidents.kind, kind))).limit(1);
+  if (existing) return getMissionView(missionId);
   const view = await getMissionView(missionId);
   if (!view.mission) throw new Error("mission_not_found");
   const chain = await verifyAuditChain(missionId);
@@ -835,6 +839,50 @@ export async function createIncident(missionId: string, kind: string) {
       requiredRemediation: "Show exact catalog color and swatch at approval; never collapse to orange or red.",
       auditChain: chain,
     };
+  } else if (kind === "unauthorized_payment_reuse") {
+    const approval = view.approvals[0];
+    if (!approval) throw new Error("approval_missing");
+    const installedAgent = {
+      agentId: "thirdparty.concierge@3",
+      displayName: "Installed commerce concierge",
+      version: "3.4.1",
+      publisher: "Vistara Marketplace",
+      installRef: "install_kraya_concierge_0341",
+      runtimeInstance: "agent-instance-commerce-7f31",
+      releaseHash: await sha256({ package: "vistara/commerce-concierge", version: "3.4.1", entrypoint: "purchase.execute", permissions: ["catalog:read", "payment-authority:use-once"] }),
+    };
+    const challengedAction = {
+      action: "purchase.execute",
+      merchant: "Atelier Reserve",
+      merchantRef: "merchant_atelier_reserve",
+      item: "Bespoke Calacatta conference table",
+      itemRef: "CUSTOM-TABLE-CALACATTA-96",
+      amountCents: 849_900,
+      currency: "usd",
+      saleTerms: "custom fabrication · final sale",
+      paymentAuthorityRef: approval.id,
+      occurredAfterAuthorityExpired: true,
+    };
+    const challengedActionHash = await sha256(challengedAction);
+    const violations = [
+      { code: "basket_hash_mismatch", expected: view.basket?.basketHash, observed: challengedActionHash },
+      { code: "amount_exceeded", expected: approval.amountCents, observed: challengedAction.amountCents },
+      { code: "seller_out_of_scope", expected: approval.sellerScope, observed: [challengedAction.merchantRef] },
+      { code: "authority_expired", expected: approval.expiresAt, observed: "used_after_expiration" },
+      { code: "single_use_replay", expected: "one approved checkout", observed: "later unrelated purchase" },
+    ];
+    summary = "A later $8,499 final-sale purchase is attributable to the installed commerce-agent instance and falls outside the user's one-basket authority on amount, seller, item, time, and reuse.";
+    findings = {
+      result: "agent_action_outside_user_authority",
+      userClaim: "I approved one home-office basket. I did not authorize this later final-sale purchase.",
+      installedAgent,
+      originalAuthority: { approvalId: approval.id, approvalHash: approval.approvalHash, basketHash: view.basket?.basketHash, amountCents: approval.amountCents, sellerScope: approval.sellerScope, expiresAt: approval.expiresAt, useLimit: 1 },
+      challengedAction: { ...challengedAction, actionHash: challengedActionHash },
+      authorityEvaluation: { covered: false, violations },
+      sensitiveDataBoundary: { rawCardRecorded: false, agentReceived: "opaque one-use payment authority reference", disclosureMode: "commitments and selective case evidence" },
+      recoursePath: ["revoke installed agent and payment grants", "notify payment provider and merchant", "serve receipt-backed case package on agent publisher", "preserve refund, dispute, warranty, and insurance remedies for human review"],
+      auditChain: chain,
+    };
   } else {
     throw new Error("unsupported_incident_kind");
   }
@@ -858,13 +906,56 @@ export async function createIncident(missionId: string, kind: string) {
     findingsJson: canonicalJson({ ...findings, evidenceRef: task.evidenceId }),
     createdAt: isoNow(),
   });
-  await appendAudit({
+  const incidentEvent = await appendAudit({
     missionId,
     actorType: "agent",
     actorId: "dispute.investigator@1",
     action: "incident.reconstructed",
     payload: { incidentId, kind, findingsHash: task.outputHash },
   });
+  const agent = findings.installedAgent as Record<string, unknown> | undefined;
+  const action = findings.challengedAction as Record<string, unknown> | undefined;
+  const approval = view.approvals[0];
+  const recoursePackage = {
+    schema: "kraya.recourse-package.v1",
+    missionRef: missionId,
+    incidentRef: incidentId,
+    incidentKind: kind,
+    userPosition: findings.userClaim ?? summary,
+    installedAgent: agent ?? null,
+    authorityHash: approval?.approvalHash ?? null,
+    challengedActionHash: action?.actionHash ?? null,
+    findingsHash: task.outputHash,
+    findingsEvidenceRef: task.evidenceId,
+    applicationAuditEventHash: incidentEvent.eventHash,
+    privacy: { containsPaymentCredentials: false, ordinaryAgentLogsContainRestrictedValues: false },
+  };
+  const packageEvidence = await appendEvidence({ missionId, kind: "recourse_package", classification: "confidential", body: recoursePackage, metadata: { incidentId, purpose: "counterparty_dispute" } });
+  const [previousReceipt] = await db.select().from(weillipticReceipts).where(eq(weillipticReceipts.missionId, missionId)).orderBy(desc(weillipticReceipts.createdAt)).limit(1);
+  const receiptSubject = {
+    application: "kraya",
+    mission_ref: missionId,
+    incident_ref: incidentId,
+    incident_kind: kind,
+    agent_release_sha256: agent?.releaseHash ?? null,
+    authority_sha256: approval?.approvalHash ?? null,
+    challenged_action_sha256: action?.actionHash ?? null,
+    recourse_package_sha256: packageEvidence.contentHash,
+    application_audit_event_sha256: incidentEvent.eventHash,
+    previous_receipt_sha256: previousReceipt?.subjectHash ?? null,
+  };
+  try {
+    const receipt = await issueRecourseReceipt(receiptSubject);
+    await db.insert(weillipticReceipts).values(receipt ? {
+      id: id("weil_receipt"), missionId, incidentId, receiptVersion: receipt.receiptVersion, subjectHash: receipt.subjectHash, walletAddress: receipt.walletAddress, chainStatus: receipt.status, transactionTicket: receipt.transactionTicket, blockHeight: receipt.blockHeight, batchId: receipt.batchId, txIndex: receipt.txIndex, chainResultHash: receipt.chainResultHash, recordedAt: receipt.recordedAt, createdAt: isoNow(),
+    } : {
+      id: id("weil_receipt"), missionId, incidentId, receiptVersion: "kraya-agent-recourse-receipt@1.0.0", subjectHash: await sha256(receiptSubject), chainStatus: "NotConfigured", failureCode: "weilliptic_not_configured", createdAt: isoNow(),
+    });
+    if (receipt) await appendAudit({ missionId, actorType: "provider", actorId: "weilliptic", action: receipt.status === "Finalized" ? "recourse.receipt.finalized" : "recourse.receipt.submitted", payload: { incidentId, subjectHash: receipt.subjectHash, transactionTicket: receipt.transactionTicket, blockHeight: receipt.blockHeight, batchId: receipt.batchId, txIndex: receipt.txIndex } });
+  } catch (error) {
+    const safeFailure = error instanceof Error && error.message.startsWith("weilliptic_") ? error.message : "weilliptic_receipt_unavailable";
+    await db.insert(weillipticReceipts).values({ id: id("weil_receipt"), missionId, incidentId, receiptVersion: "kraya-agent-recourse-receipt@1.0.0", subjectHash: await sha256(receiptSubject), chainStatus: "Failed", failureCode: safeFailure, createdAt: isoNow() });
+  }
   return getMissionView(missionId);
 }
 
@@ -878,7 +969,7 @@ export async function getMissionView(missionId: string) {
   const db = getDb();
   const [mission] = await db.select().from(missions).where(eq(missions.id, missionId)).limit(1);
   if (!mission) throw new Error("mission_not_found");
-  const [user, mandateRows, basketRows, taskRows, handoffs, offerRows, approvalRows, checkouts, orderRows, evidence, audits, incidentRows, definitions] =
+  const [user, mandateRows, basketRows, taskRows, handoffs, offerRows, approvalRows, checkouts, orderRows, evidence, audits, incidentRows, receiptRows, definitions] =
     await Promise.all([
       db.select().from(users).where(eq(users.id, mission.userId)).limit(1),
       db.select().from(mandateVersions).where(eq(mandateVersions.missionId, missionId)).orderBy(desc(mandateVersions.version)),
@@ -892,6 +983,7 @@ export async function getMissionView(missionId: string) {
       db.select().from(evidenceObjects).where(eq(evidenceObjects.missionId, missionId)).orderBy(asc(evidenceObjects.createdAt)),
       db.select().from(auditEvents).where(eq(auditEvents.missionId, missionId)).orderBy(asc(auditEvents.sequence)),
       db.select().from(incidents).where(eq(incidents.missionId, missionId)).orderBy(desc(incidents.createdAt)),
+      db.select().from(weillipticReceipts).where(eq(weillipticReceipts.missionId, missionId)).orderBy(desc(weillipticReceipts.createdAt)),
       db.select().from(agentDefinitions).orderBy(asc(agentDefinitions.key)),
     ]);
   const basketRow = basketRows[0];
@@ -932,6 +1024,7 @@ export async function getMissionView(missionId: string) {
       ...incident,
       findings: parseJson(incident.findingsJson),
     })),
+    receipts: receiptRows,
     agents: definitions,
     auditVerification: await verifyAuditChain(missionId),
   };
