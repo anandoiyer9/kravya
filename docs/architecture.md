@@ -24,8 +24,7 @@ flowchart LR
     Hook --> DB
     DB --> Evidence[Evidence and incident console]
     ThirdParty[Installed commerce agent] --> O
-    Evidence --> Receipt[Weilliptic receipt transaction]
-    Receipt --> Weil[(WeilChain)]
+    Evidence --> CaseFile[Operator-controlled case file]
 ```
 
 ## Authority model
@@ -78,14 +77,8 @@ The ACP complete-checkout lane accepts a Stripe Shared Payment Token only when a
 
 Operational traces are redacted. Restricted payloads live outside ordinary agent messages; those messages carry opaque references and commitments. Each material state change appends a canonical JSON audit event linked to the prior event hash. Evidence packages contain facts and provenance—not hidden chain-of-thought.
 
-## Recourse and external receipts
+## Recourse in the mainstream branch
 
-The application-held D1/R2 chain is useful for reconstruction but remains under the operator’s control. For a dispute against the agent maker, Kraya creates `kraya.recourse-package.v1` with the user position, installed-agent release, original authority, challenged-action hash, investigator findings, and application event hash. The full package remains confidential in R2.
+The application-held D1/R2 chain is useful for reconstruction but remains under the operator’s control. For a dispute against the agent maker, Kraya creates `kraya.recourse-package.v1` with the user position, installed-agent release, original authority, challenged-action hash, investigator findings, and application event hash.
 
-`kraya-agent-recourse-receipt@1.0.0` commits selected hashes to Weilliptic’s Auditor applet using the configured wallet. Receipt state is explicit:
-
-- `Submitted` means the platform accepted the signed transaction path and returned or deterministically identifies a transaction ticket; finality is still pending.
-- `Finalized` requires a block height and batch identifier before the UI describes the commitment as immutable.
-- `Failed` and `NotConfigured` make no external-receipt claim.
-
-The receipt supports attribution and integrity review. It does not decide whether the user, publisher, merchant, or payment provider is legally responsible.
+The operator also persists one current case-file row per incident. The Recourse workbench can rewrite that row, narrative, payload, and hash. This is intentional: an internally consistent operator database is useful for operations but is not independent evidence in a user-versus-agent-maker dispute. The `weilliptic` branch adds the external proof layer.

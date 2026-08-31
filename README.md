@@ -8,9 +8,9 @@ The public product is named **Kraya**, from Sanskrit *kraya* (purchase or purcha
 
 A customer asks Kraya to build a complete home office under a fixed budget, within dimensional and delivery constraints, and with a specific visual direction. A constellation of bounded agents interprets the mandate, requests structured offers from independent merchant surfaces, composes a compatible basket, verifies policy, and stops at an exact human approval boundary before payment.
 
-The primary recourse scenario begins after an otherwise successful purchase. A customer approved one home-office basket and gave an independently installed commerce assistant a one-use payment authority. The assistant later used that reference to buy an unrelated $8,499 custom, final-sale table. Kraya builds a portable case that attributes the action to a specific agent release and runtime instance, compares it with the exact approved basket/amount/seller/expiry, and commits the case hashes through a Weilliptic receipt transaction.
+The primary recourse scenario begins after an otherwise successful furniture purchase. A customer gave an independently installed commerce assistant one-use payment authority. The assistant later reused it to buy a $124,800 Porsche on eBay Motors. Kraya attributes the action to a specific agent release and runtime instance and compares it with the exact basket, amount, seller, expiry, and use limit.
 
-This is the adversarial boundary that ordinary application logs do not solve: the customer is challenging the agent or its maker, while the maker controls those logs. Kraya keeps the full selective-disclosure package off-chain and commits only identities, authority/action/evidence hashes, and sequence references. A finalized WeilChain receipt is independently testable; a merely submitted transaction is labeled pending and never presented as immutable.
+This `main` branch deliberately represents capable mainstream automation. The maker controls the case file and logs. The Recourse workbench performs a real database rewrite so the vendor’s narrative replaces the user’s narrative and receives a new, internally consistent hash. With no independent witness, the application cannot prove which version existed first. The `weilliptic` branch closes that gap with protected handoffs, Cerebrum controls, and independently verifiable receipts.
 
 ## What makes it real
 
@@ -21,16 +21,16 @@ This is the adversarial boundary that ordinary application logs do not solve: th
 - OpenAI Responses API integration uses Structured Outputs and fails closed for arbitrary natural-language mandates when no provider is configured.
 - Stripe Checkout and webhook verification are real test-mode integrations when credentials are configured. There is no pretend successful payment.
 - Stripe Shared Payment Token support is capability-gated because Agentic Commerce Suite access remains a private-preview entitlement.
-- Evidence objects and audit events are append-only and hash-linked. Restricted values are represented by opaque grants and commitments in ordinary agent traffic.
+- Evidence objects and audit events are hash-linked, but remain under operator control. Restricted values are represented by opaque grants and commitments in ordinary agent traffic.
 - Installed-agent attribution records publisher, package version, release hash, runtime instance, and authority contract.
-- Weilliptic receipt transactions are signed with the configured server wallet. Raw card data is excluded; submission and finality are separate states.
+- The operator case file is durable and intentionally mutable so the dispute weakness can be demonstrated rather than merely described.
 
 ## Product surfaces
 
 - **Shop** - customer mandate, agent progress, basket, approval, and checkout.
 - **Operations** - mission status, agent tasks, handoffs, merchant offers, and control gates.
 - **Evidence** - the exact lineage from customer intent through catalog snapshots, policy, approval, and payment.
-- **Recourse** - a user-versus-agent-publisher case, plus non-mutating catalog, handoff, and payment-scope reconstructions.
+- **Recourse** - a user-versus-agent-publisher case, a persisted vendor-log rewrite, and catalog, handoff, and payment-scope reconstructions.
 
 ## Local development
 
@@ -58,4 +58,4 @@ See [architecture](docs/architecture.md), [agent contracts](docs/agent-contracts
 
 ## Truthfulness boundary
 
-All included customers, addresses, merchants, catalogs, orders, and incidents are synthetic. Kraya is not a production card vault, merchant of record, tax service, or legal determination system. Its conventional application hash chain remains operator-controlled. A finalized Weilliptic receipt can establish that a particular commitment was recorded by a wallet at a point in the chain; it does not prove source truth, fault, liability, or entitlement to a remedy. A Stripe API object proves only what Stripe processed.
+All included people, addresses, merchants, catalogs, orders, and incidents are controlled development records. Kraya is not a production card vault, merchant of record, tax service, or legal determination system. This branch’s application hash chain and case file remain operator-controlled. A Stripe API object proves only what Stripe processed.

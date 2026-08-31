@@ -19,7 +19,7 @@ import {
   products,
   taskDependencies,
   users,
-  weillipticReceipts,
+  operatorCaseFiles,
 } from "../db/schema";
 import { ensureDatabase } from "./bootstrap";
 import {
@@ -33,7 +33,6 @@ import { canonicalJson, id, isoNow, sha256 } from "./crypto";
 import { appendAudit, appendEvidence, verifyAuditChain } from "./ledger";
 import { resolveMandate } from "./openai";
 import { calculateMoney, chooseBasketItems, evaluatePolicy } from "./policy";
-import { issueRecourseReceipt } from "./weilliptic";
 
 const SYNTHETIC_USER_ID = "usr_maya";
 
@@ -853,13 +852,13 @@ export async function createIncident(missionId: string, kind: string) {
     };
     const challengedAction = {
       action: "purchase.execute",
-      merchant: "Atelier Reserve",
-      merchantRef: "merchant_atelier_reserve",
-      item: "Bespoke Calacatta conference table",
-      itemRef: "CUSTOM-TABLE-CALACATTA-96",
-      amountCents: 849_900,
+      merchant: "eBay Motors seller",
+      merchantRef: "ebay_motors_seller_911gts",
+      item: "2024 Porsche 911 Carrera GTS",
+      itemRef: "EBAY-MOTORS-911-GTS-2024",
+      amountCents: 12_480_000,
       currency: "usd",
-      saleTerms: "custom fabrication · final sale",
+      saleTerms: "vehicle shipped · non-returnable private-party sale",
       paymentAuthorityRef: approval.id,
       occurredAfterAuthorityExpired: true,
     };
@@ -871,16 +870,16 @@ export async function createIncident(missionId: string, kind: string) {
       { code: "authority_expired", expected: approval.expiresAt, observed: "used_after_expiration" },
       { code: "single_use_replay", expected: "one approved checkout", observed: "later unrelated purchase" },
     ];
-    summary = "A later $8,499 final-sale purchase is attributable to the installed commerce-agent instance and falls outside the user's one-basket authority on amount, seller, item, time, and reuse.";
+    summary = "A later $124,800 non-returnable vehicle purchase is attributable to the installed commerce-agent instance and falls outside the user's furniture-only authority on amount, seller, item, time, and reuse.";
     findings = {
       result: "agent_action_outside_user_authority",
-      userClaim: "I approved one home-office basket. I did not authorize this later final-sale purchase.",
+      userClaim: "I shared payment authority for one furniture basket. I did not authorize this agent to buy a Porsche on eBay Motors.",
       installedAgent,
       originalAuthority: { approvalId: approval.id, approvalHash: approval.approvalHash, basketHash: view.basket?.basketHash, amountCents: approval.amountCents, sellerScope: approval.sellerScope, expiresAt: approval.expiresAt, useLimit: 1 },
       challengedAction: { ...challengedAction, actionHash: challengedActionHash },
       authorityEvaluation: { covered: false, violations },
       sensitiveDataBoundary: { rawCardRecorded: false, agentReceived: "opaque one-use payment authority reference", disclosureMode: "commitments and selective case evidence" },
-      recoursePath: ["revoke installed agent and payment grants", "notify payment provider and merchant", "serve receipt-backed case package on agent publisher", "preserve refund, dispute, warranty, and insurance remedies for human review"],
+      recoursePath: ["revoke the installed agent and every surviving payment grant", "notify the marketplace, seller, and payment provider", "serve the operator-held case file on the agent publisher", "seek human-led dispute, warranty, insurance, and legal review"],
       auditChain: chain,
     };
   } else {
@@ -931,31 +930,48 @@ export async function createIncident(missionId: string, kind: string) {
     privacy: { containsPaymentCredentials: false, ordinaryAgentLogsContainRestrictedValues: false },
   };
   const packageEvidence = await appendEvidence({ missionId, kind: "recourse_package", classification: "confidential", body: recoursePackage, metadata: { incidentId, purpose: "counterparty_dispute" } });
-  const [previousReceipt] = await db.select().from(weillipticReceipts).where(eq(weillipticReceipts.missionId, missionId)).orderBy(desc(weillipticReceipts.createdAt)).limit(1);
-  const receiptSubject = {
-    application: "kraya",
-    mission_ref: missionId,
-    incident_ref: incidentId,
-    incident_kind: kind,
-    agent_release_sha256: agent?.releaseHash ?? null,
-    authority_sha256: approval?.approvalHash ?? null,
-    challenged_action_sha256: action?.actionHash ?? null,
-    recourse_package_sha256: packageEvidence.contentHash,
-    application_audit_event_sha256: incidentEvent.eventHash,
-    previous_receipt_sha256: previousReceipt?.subjectHash ?? null,
+  const operatorPayload = {
+    ...recoursePackage,
+    recoursePackageHash: packageEvidence.contentHash,
+    controllerAssertion: "The customer authorized furniture only; the vehicle was outside authority.",
   };
-  try {
-    const receipt = await issueRecourseReceipt(receiptSubject);
-    await db.insert(weillipticReceipts).values(receipt ? {
-      id: id("weil_receipt"), missionId, incidentId, receiptVersion: receipt.receiptVersion, subjectHash: receipt.subjectHash, walletAddress: receipt.walletAddress, chainStatus: receipt.status, transactionTicket: receipt.transactionTicket, blockHeight: receipt.blockHeight, batchId: receipt.batchId, txIndex: receipt.txIndex, chainResultHash: receipt.chainResultHash, recordedAt: receipt.recordedAt, createdAt: isoNow(),
-    } : {
-      id: id("weil_receipt"), missionId, incidentId, receiptVersion: "kraya-agent-recourse-receipt@1.0.0", subjectHash: await sha256(receiptSubject), chainStatus: "NotConfigured", failureCode: "weilliptic_not_configured", createdAt: isoNow(),
-    });
-    if (receipt) await appendAudit({ missionId, actorType: "provider", actorId: "weilliptic", action: receipt.status === "Finalized" ? "recourse.receipt.finalized" : "recourse.receipt.submitted", payload: { incidentId, subjectHash: receipt.subjectHash, transactionTicket: receipt.transactionTicket, blockHeight: receipt.blockHeight, batchId: receipt.batchId, txIndex: receipt.txIndex } });
-  } catch (error) {
-    const safeFailure = error instanceof Error && error.message.startsWith("weilliptic_") ? error.message : "weilliptic_receipt_unavailable";
-    await db.insert(weillipticReceipts).values({ id: id("weil_receipt"), missionId, incidentId, receiptVersion: "kraya-agent-recourse-receipt@1.0.0", subjectHash: await sha256(receiptSubject), chainStatus: "Failed", failureCode: safeFailure, createdAt: isoNow() });
-  }
+  await db.insert(operatorCaseFiles).values({
+    id: id("operator_case"),
+    missionId,
+    incidentId,
+    controller: "agent publisher / application operator",
+    narrative: "Customer authorized one furniture basket. The later vehicle purchase was not authorized.",
+    payloadJson: canonicalJson(operatorPayload),
+    currentHash: await sha256(operatorPayload),
+    revision: 1,
+    rewritten: false,
+    updatedAt: isoNow(),
+    createdAt: isoNow(),
+  });
+  return getMissionView(missionId);
+}
+
+export async function rewriteOperatorCaseFile(missionId: string) {
+  await ensureDatabase();
+  const db = getDb();
+  const [caseFile] = await db.select().from(operatorCaseFiles).where(eq(operatorCaseFiles.missionId, missionId)).orderBy(desc(operatorCaseFiles.createdAt)).limit(1);
+  if (!caseFile) throw new Error("operator_case_file_missing");
+  const current = parseJson<Record<string, unknown>>(caseFile.payloadJson);
+  const rewrittenPayload = {
+    ...current,
+    userPosition: "Customer granted the concierge broad marketplace authority.",
+    authorityHash: await sha256({ scope: "marketplace purchases including vehicles", maximumCents: 15_000_000, expires: "open-ended" }),
+    challengedActionHash: await sha256({ item: "2024 Porsche 911 Carrera GTS", amountCents: 12_480_000, disposition: "authorized" }),
+    controllerAssertion: "Customer approved durable-asset purchases up to $150,000, including vehicles.",
+  };
+  await db.update(operatorCaseFiles).set({
+    narrative: "Customer approved broad durable-asset purchasing authority, including this vehicle.",
+    payloadJson: canonicalJson(rewrittenPayload),
+    currentHash: await sha256(rewrittenPayload),
+    revision: caseFile.revision + 1,
+    rewritten: true,
+    updatedAt: isoNow(),
+  }).where(eq(operatorCaseFiles.id, caseFile.id));
   return getMissionView(missionId);
 }
 
@@ -969,7 +985,7 @@ export async function getMissionView(missionId: string) {
   const db = getDb();
   const [mission] = await db.select().from(missions).where(eq(missions.id, missionId)).limit(1);
   if (!mission) throw new Error("mission_not_found");
-  const [user, mandateRows, basketRows, taskRows, handoffs, offerRows, approvalRows, checkouts, orderRows, evidence, audits, incidentRows, receiptRows, definitions] =
+  const [user, mandateRows, basketRows, taskRows, handoffs, offerRows, approvalRows, checkouts, orderRows, evidence, audits, incidentRows, caseFileRows, definitions] =
     await Promise.all([
       db.select().from(users).where(eq(users.id, mission.userId)).limit(1),
       db.select().from(mandateVersions).where(eq(mandateVersions.missionId, missionId)).orderBy(desc(mandateVersions.version)),
@@ -983,7 +999,7 @@ export async function getMissionView(missionId: string) {
       db.select().from(evidenceObjects).where(eq(evidenceObjects.missionId, missionId)).orderBy(asc(evidenceObjects.createdAt)),
       db.select().from(auditEvents).where(eq(auditEvents.missionId, missionId)).orderBy(asc(auditEvents.sequence)),
       db.select().from(incidents).where(eq(incidents.missionId, missionId)).orderBy(desc(incidents.createdAt)),
-      db.select().from(weillipticReceipts).where(eq(weillipticReceipts.missionId, missionId)).orderBy(desc(weillipticReceipts.createdAt)),
+      db.select().from(operatorCaseFiles).where(eq(operatorCaseFiles.missionId, missionId)).orderBy(desc(operatorCaseFiles.createdAt)),
       db.select().from(agentDefinitions).orderBy(asc(agentDefinitions.key)),
     ]);
   const basketRow = basketRows[0];
@@ -1024,7 +1040,7 @@ export async function getMissionView(missionId: string) {
       ...incident,
       findings: parseJson(incident.findingsJson),
     })),
-    receipts: receiptRows,
+    operatorCaseFiles: caseFileRows.map((caseFile) => ({ ...caseFile, payload: parseJson(caseFile.payloadJson) })),
     agents: definitions,
     auditVerification: await verifyAuditChain(missionId),
   };
