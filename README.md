@@ -10,7 +10,7 @@ A customer asks Kraya to build a complete home office under a fixed budget, with
 
 The primary recourse scenario begins after an otherwise successful furniture purchase. A customer gave an independently installed commerce assistant one-use payment authority. The assistant later reused it to buy a $124,800 Porsche on eBay Motors. Kraya attributes the action to a specific agent release and runtime instance and compares it with the exact basket, amount, seller, expiry, and use limit.
 
-This `main` branch deliberately represents capable mainstream automation. The maker controls the case file and logs. The Recourse workbench performs a real database rewrite so the vendor’s narrative replaces the user’s narrative and receives a new, internally consistent hash. With no independent witness, the application cannot prove which version existed first. The `weilliptic` branch closes that gap with protected handoffs, Cerebrum controls, and independently verifiable receipts.
+This `weilliptic` branch starts from the identical operator-controlled case file. It then binds the original agent release, authority, challenged action, and case hash to a wallet-signed Weilliptic receipt. The Recourse workbench performs the same real database rewrite as `main`; the edited record receives a valid new local hash, while the receipt comparison changes to `Mismatch` and exposes the substitution. TCrypt mask/unmask and a Cerebrum human-authority checkpoint use current configured contract IDs and fail closed when those contracts are unavailable.
 
 ## What makes it real
 

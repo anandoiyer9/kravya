@@ -36,6 +36,9 @@ const schemaStatements = [
   `CREATE TABLE IF NOT EXISTS operator_case_files (id text PRIMARY KEY NOT NULL, mission_id text NOT NULL REFERENCES missions(id), incident_id text NOT NULL REFERENCES incidents(id), controller text NOT NULL, narrative text NOT NULL, payload_json text NOT NULL, current_hash text NOT NULL, revision integer DEFAULT 1 NOT NULL, rewritten integer DEFAULT false NOT NULL, updated_at text DEFAULT CURRENT_TIMESTAMP NOT NULL, created_at text DEFAULT CURRENT_TIMESTAMP NOT NULL)`,
   `CREATE UNIQUE INDEX IF NOT EXISTS operator_case_files_incident_uq ON operator_case_files (incident_id)`,
   `CREATE INDEX IF NOT EXISTS operator_case_files_mission_idx ON operator_case_files (mission_id, created_at)`,
+  `CREATE TABLE IF NOT EXISTS weilliptic_case_receipts (id text PRIMARY KEY NOT NULL, mission_id text NOT NULL REFERENCES missions(id), incident_id text NOT NULL REFERENCES incidents(id), receipt_version text NOT NULL, subject_hash text NOT NULL, operator_case_hash text NOT NULL, wallet_address text NOT NULL, chain_status text NOT NULL, transaction_ticket text NOT NULL, block_height integer DEFAULT 0 NOT NULL, batch_id text DEFAULT '' NOT NULL, tx_index integer DEFAULT 0 NOT NULL, chain_result_hash text NOT NULL, tamper_verdict text DEFAULT 'Match' NOT NULL, tcrypt_json text, cerebrum_json text, recorded_at text NOT NULL, created_at text DEFAULT CURRENT_TIMESTAMP NOT NULL)`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS weilliptic_case_receipts_incident_uq ON weilliptic_case_receipts (incident_id)`,
+  `CREATE INDEX IF NOT EXISTS weilliptic_case_receipts_mission_idx ON weilliptic_case_receipts (mission_id, created_at)`,
 ];
 
 const merchants = [

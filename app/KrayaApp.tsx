@@ -10,6 +10,7 @@ type Runtime = {
   stripe: string;
   stripeWebhook: string;
   agenticCommerce: string;
+  weilliptic: string;
   model: string;
 };
 
@@ -23,6 +24,7 @@ type OperatorCaseFile = {
   updatedAt: string;
   payload: Record<string, unknown>;
 };
+type Receipt = { incidentId: string; subjectHash: string; operatorCaseHash: string; chainStatus: string; transactionTicket: string; blockHeight: number; batchId: string; tamperVerdict: string; tcrypt?: { status: string; plaintextHash: string; protectedHash: string; fields: Array<{ field: string; token: string; roundtripVerified: boolean }> } | null; cerebrum?: { status: string; checkpoint: string; flowId: string } | null };
 
 type RecourseFinding = {
   userClaim?: string;
@@ -73,6 +75,7 @@ type MissionView = {
   audit: Array<{ id: number; sequence: number; actorType: string; actorId: string; action: string; eventHash: string; previousHash?: string; createdAt: string }>;
   incidents: Array<{ id: string; kind: string; summary: string; findings: Record<string, unknown>; createdAt: string }>;
   operatorCaseFiles: OperatorCaseFile[];
+  receipts: Receipt[];
   agents: Array<{ key: string; displayName: string; purpose: string; authority: string }>;
   auditVerification: { verified: boolean; eventCount: number; headHash: string | null; failures: string[] };
 };
@@ -239,7 +242,7 @@ export function KrayaApp() {
               <div className="sidebar-section assurance-card">
                 <div className="assurance-head"><Seal ok={mission.auditVerification.verified} /><div><b>Application chain</b><span>{mission.auditVerification.verified ? "Internally consistent" : "Verification failed"}</span></div></div>
                 <code>{short(mission.auditVerification.headHash, 15)}</code>
-                <small className="assurance-scope">Operator-controlled. A valid chain can be regenerated after the database is rewritten.</small>
+                <small className="assurance-scope">Operational chain; independent receipt verification appears in Recourse.</small>
               </div>
               <button className="secondary-button new-mission" onClick={() => { setMission(null); history.replaceState({}, "", "/"); }}>Start another mission</button>
             </aside>
@@ -261,7 +264,7 @@ function Landing({ intent, setIntent, begin, busy, runtime }: { intent: string; 
   return <div className="landing">
     <section className="hero">
       <div className="hero-copy">
-        <span className="eyebrow saffron">Mainstream agentic commerce</span>
+        <span className="eyebrow saffron">Agentic commerce, with receipts</span>
         <h1>Delegate the search.<br /><i>Keep the authority.</i></h1>
         <p>Kraya assembles complex purchases across merchants while preserving the exact instructions, offers, handoffs, approvals, and provider events behind every decision.</p>
         <div className="trust-line"><span><Seal /> Bounded agents</span><span><Seal /> Exact approval</span><span><Seal /> Verifiable lineage</span></div>
@@ -351,15 +354,18 @@ function IncidentView({ mission, busy, investigate, rewriteCaseFile }: { mission
   ];
   const featured = mission.incidents.find((incident) => incident.kind === "unauthorized_payment_reuse");
   const caseFile = featured ? mission.operatorCaseFiles.find((item) => item.incidentId === featured.id) : undefined;
+  const receipt = featured ? mission.receipts.find((item) => item.incidentId === featured.id) : undefined;
   return <div className="incident-view"><div className="section-heading"><div><span className="eyebrow">Recourse workbench</span><h2>When the user and agent maker disagree</h2></div><p>The question is no longer whether an agent can buy. It is whether the customer can prove which agent acted, under what authority, and where it crossed the line.</p></div>
     <div className="scenario-grid">{scenarios.map(([kind, title, copy], index) => <article className={`scenario-card ${index === 0 ? "featured" : ""}`} key={kind}><span className="scenario-no">{index === 0 ? "Principal case" : `Case 0${index + 1}`}</span><h3>{title}</h3><p>{copy}</p><button onClick={() => investigate(kind)} disabled={Boolean(busy) || (["payment_scope_mismatch", "unauthorized_payment_reuse"].includes(kind) && mission.approvals.length === 0)}>{busy === kind ? "Building recourse case…" : index === 0 ? "Build operator case file →" : "Run reconstruction →"}</button></article>)}</div>
-    {featured && <RecourseResult incident={featured} caseFile={caseFile} busy={busy} rewriteCaseFile={rewriteCaseFile} />}
+    {featured && <RecourseResult incident={featured} caseFile={caseFile} receipt={receipt} busy={busy} rewriteCaseFile={rewriteCaseFile} />}
     {mission.incidents.some((incident) => incident.kind !== "unauthorized_payment_reuse") && <div className="findings-panel"><div className="panel-title"><div><span className="eyebrow">Other investigator findings</span><h3>Evidence reconstructions</h3></div></div>{mission.incidents.filter((incident) => incident.kind !== "unauthorized_payment_reuse").map((incident) => <article className="incident-result" key={incident.id}><div><Seal /><span><b>{titleCase(incident.kind)}</b><small>{new Date(incident.createdAt).toLocaleString()}</small></span></div><p>{incident.summary}</p><pre>{JSON.stringify(incident.findings, null, 2)}</pre></article>)}</div>}
   </div>;
 }
 
-function RecourseResult({ incident, caseFile, busy, rewriteCaseFile }: { incident: MissionView["incidents"][number]; caseFile?: OperatorCaseFile; busy: string | null; rewriteCaseFile: () => void }) {
+function RecourseResult({ incident, caseFile, receipt, busy, rewriteCaseFile }: { incident: MissionView["incidents"][number]; caseFile?: OperatorCaseFile; receipt?: Receipt; busy: string | null; rewriteCaseFile: () => void }) {
   const finding = incident.findings as RecourseFinding;
+  const mismatch = receipt?.tamperVerdict === "Mismatch";
+  const finalized = receipt?.chainStatus === "Finalized";
   return <section className="recourse-result">
     <div className="recourse-title"><div><span className="eyebrow">Portable counterparty case</span><h3>User vs. installed agent publisher</h3><p>“{finding.userClaim}”</p></div><StatePill value={finding.authorityEvaluation?.covered === false ? "outside_authority" : "review"} /></div>
     <div className="recourse-story">
@@ -370,10 +376,11 @@ function RecourseResult({ incident, caseFile, busy, rewriteCaseFile }: { inciden
     <div className="violation-strip">{finding.authorityEvaluation?.violations?.map((violation) => <span key={violation.code}>× {titleCase(violation.code ?? "violation")}</span>)}</div>
     <div className="proof-contrast">
       <article className="maker-log"><span className="eyebrow">Operator-held case file</span><h4>{caseFile?.rewritten ? "The record now tells the maker’s story" : "The record currently supports the user"}</h4><p>{caseFile?.narrative}</p><code>revision {caseFile?.revision ?? 0} · hash {short(caseFile?.currentHash, 18)}</code><button onClick={rewriteCaseFile} disabled={Boolean(busy) || caseFile?.rewritten}>{busy === "rewrite_case_file" ? "Rewriting database…" : caseFile?.rewritten ? "Record rewritten" : "Let the vendor rewrite this log →"}</button></article>
-      <article className="weilliptic-proof"><span className="eyebrow">Independent receipt</span><h4>None exists in this branch</h4><p>After the rewrite, Kraya can hash the new story and regenerate an internally consistent log. The user has no independently timestamped commitment with which to challenge it.</p><code>external witness —</code><code>tamper verdict inconclusive</code></article>
+      <article className={`weilliptic-proof ${finalized ? "finalized" : ""}`}><span className="eyebrow">Weilliptic receipt · {receipt?.chainStatus}</span><h4>{mismatch ? "Tampering exposed: the case no longer matches" : finalized ? "Finalized beyond the maker’s database" : "Signed commitment submitted; finality pending"}</h4><p>{mismatch ? `The current operator hash ${short(caseFile?.currentHash, 14)} differs from the receipt-bound hash ${short(receipt?.operatorCaseHash, 14)}. Rehashing the edited log cannot repair that external mismatch.` : "The receipt binds agent release, exact authority, challenged action, and the original case hash. Only finalized chain evidence is described as immutable."}</p><code>subject {short(receipt?.subjectHash, 20)}</code><code>{finalized ? `block ${receipt?.blockHeight} · batch ${short(receipt?.batchId, 12)}` : `ticket ${short(receipt?.transactionTicket, 20)}`}</code></article>
     </div>
-    <div className="recourse-footer"><div><span className="eyebrow">Sensitive-data boundary</span><p>No raw card data is recorded. The agent received an opaque, one-use authority reference.</p></div><div><span className="eyebrow">Enterprise parallel</span><p>The same gap appears when a vendor agent exports restricted files or publishes an unauthorized website change: both sides can present different operator-held logs.</p></div></div>
-    <p className="truth-scope">This is capable mainstream automation, but its evidence is controlled by a party to the dispute. It cannot independently establish which version existed before the challenge.</p>
+    <div className="recourse-footer"><div><span className="eyebrow">TCrypt handoff</span><p>{receipt?.tcrypt ? `${receipt.tcrypt.fields.length} protected fields completed an exact mask/unmask round trip; only tokens and commitments remain in the proof view.` : "TCrypt is fail-closed until a current contract is configured."}</p><code>{receipt?.tcrypt ? short(receipt.tcrypt.protectedHash, 18) : "not recorded"}</code></div><div><span className="eyebrow">Cerebrum authority</span><p>{receipt?.cerebrum ? `${receipt.cerebrum.status} at ${receipt.cerebrum.checkpoint}; recourse cannot auto-decide liability.` : "Cerebrum checkpoint is fail-closed until a current StepAgent is configured."}</p><code>{receipt?.cerebrum?.flowId ?? "not recorded"}</code></div></div>
+    <div className="recourse-footer"><div><span className="eyebrow">Sensitive-data boundary</span><p>No raw card data is placed in the receipt. The agent received an opaque, one-use authority reference.</p></div><div><span className="eyebrow">Enterprise parallel</span><p>The same receipt pattern exposes later substitution after an agent exports restricted files or publishes an unauthorized website change.</p></div></div>
+    <p className="truth-scope">A receipt establishes a testable commitment, identity, sequence, and integrity verdict. It does not prove every source fact or automatically decide fault, liability, or remedy.</p>
   </section>;
 }
 

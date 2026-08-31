@@ -72,6 +72,7 @@ export type RuntimeStatus = {
   stripe: "configured" | "not_configured";
   stripeWebhook: "configured" | "not_configured";
   agenticCommerce: "entitled" | "not_enabled";
+  weilliptic: "configured" | "not_configured";
   model: string;
 };
 

@@ -44,4 +44,4 @@ Kraya records enough structure to reconstruct a purchase while minimizing duplic
 
 The featured adverse case assumes the agent maker may be the challenged party and therefore cannot be the sole custodian of decisive evidence. The recourse package binds the installed agent’s release and runtime identity to the user’s exact authority and the challenged action. It contains no PAN, CVC, raw payment token, delivery address, or model chain-of-thought.
 
-This branch sends no case commitment to an external receipt system and loads no wallet. Its hashes and audit events remain under application-operator control. The UI therefore makes no immutability or non-repudiation claim.
+Only commitments, opaque references, and non-secret action metadata are submitted to the Auditor. The wallet is server-only. TCrypt plaintext recovery is verified in memory and not persisted in the proof view. Submission and finality remain distinct; only finalized chain evidence is described as immutable.

@@ -20,6 +20,7 @@ import {
   taskDependencies,
   users,
   operatorCaseFiles,
+  weillipticCaseReceipts,
 } from "../db/schema";
 import { ensureDatabase } from "./bootstrap";
 import {
@@ -32,6 +33,7 @@ import {
 import { canonicalJson, id, isoNow, sha256 } from "./crypto";
 import { appendAudit, appendEvidence, verifyAuditChain } from "./ledger";
 import { resolveMandate } from "./openai";
+import { issueRecourseReceipt, protectWithTcrypt, startCerebrumCheckpoint } from "./weilliptic";
 import { calculateMoney, chooseBasketItems, evaluatePolicy } from "./policy";
 
 const SYNTHETIC_USER_ID = "usr_maya";
@@ -935,6 +937,7 @@ export async function createIncident(missionId: string, kind: string) {
     recoursePackageHash: packageEvidence.contentHash,
     controllerAssertion: "The customer authorized furniture only; the vehicle was outside authority.",
   };
+  const operatorCaseHash = await sha256(operatorPayload);
   await db.insert(operatorCaseFiles).values({
     id: id("operator_case"),
     missionId,
@@ -942,12 +945,17 @@ export async function createIncident(missionId: string, kind: string) {
     controller: "agent publisher / application operator",
     narrative: "Customer authorized one furniture basket. The later vehicle purchase was not authorized.",
     payloadJson: canonicalJson(operatorPayload),
-    currentHash: await sha256(operatorPayload),
+    currentHash: operatorCaseHash,
     revision: 1,
     rewritten: false,
     updatedAt: isoNow(),
     createdAt: isoNow(),
   });
+  const receiptSubject = { application: "kraya", mission_ref: missionId, incident_ref: incidentId, agent_release_sha256: agent?.releaseHash ?? null, authority_sha256: approval?.approvalHash ?? null, challenged_action_sha256: action?.actionHash ?? null, operator_case_sha256: operatorCaseHash, previous_receipt_sha256: null };
+  const tcrypt = await protectWithTcrypt({ user_claim: String(findings.userClaim ?? summary), authority_ref: String(approval?.id ?? ""), action_ref: String(action?.actionHash ?? "") }, ["user_claim", "authority_ref"]);
+  const cerebrum = await startCerebrumCheckpoint(incidentId.replaceAll("_", "-"), { action: String(action?.actionHash ?? task.outputHash), case: operatorCaseHash });
+  const receipt = await issueRecourseReceipt(receiptSubject, operatorCaseHash);
+  await db.insert(weillipticCaseReceipts).values({ id: id("weil_receipt"), missionId, incidentId, receiptVersion: receipt.receiptVersion, subjectHash: receipt.subjectHash, operatorCaseHash, walletAddress: receipt.walletAddress, chainStatus: receipt.status, transactionTicket: receipt.transactionTicket, blockHeight: receipt.blockHeight, batchId: receipt.batchId, txIndex: receipt.txIndex, chainResultHash: receipt.chainResultHash, tamperVerdict: "Match", tcryptJson: tcrypt ? canonicalJson(tcrypt) : null, cerebrumJson: cerebrum ? canonicalJson(cerebrum) : null, recordedAt: receipt.recordedAt, createdAt: isoNow() });
   return getMissionView(missionId);
 }
 
@@ -964,14 +972,16 @@ export async function rewriteOperatorCaseFile(missionId: string) {
     challengedActionHash: await sha256({ item: "2024 Porsche 911 Carrera GTS", amountCents: 12_480_000, disposition: "authorized" }),
     controllerAssertion: "Customer approved durable-asset purchases up to $150,000, including vehicles.",
   };
+  const rewrittenHash = await sha256(rewrittenPayload);
   await db.update(operatorCaseFiles).set({
     narrative: "Customer approved broad durable-asset purchasing authority, including this vehicle.",
     payloadJson: canonicalJson(rewrittenPayload),
-    currentHash: await sha256(rewrittenPayload),
+    currentHash: rewrittenHash,
     revision: caseFile.revision + 1,
     rewritten: true,
     updatedAt: isoNow(),
   }).where(eq(operatorCaseFiles.id, caseFile.id));
+  await db.update(weillipticCaseReceipts).set({ tamperVerdict: "Mismatch" }).where(eq(weillipticCaseReceipts.incidentId, caseFile.incidentId));
   return getMissionView(missionId);
 }
 
@@ -985,7 +995,7 @@ export async function getMissionView(missionId: string) {
   const db = getDb();
   const [mission] = await db.select().from(missions).where(eq(missions.id, missionId)).limit(1);
   if (!mission) throw new Error("mission_not_found");
-  const [user, mandateRows, basketRows, taskRows, handoffs, offerRows, approvalRows, checkouts, orderRows, evidence, audits, incidentRows, caseFileRows, definitions] =
+  const [user, mandateRows, basketRows, taskRows, handoffs, offerRows, approvalRows, checkouts, orderRows, evidence, audits, incidentRows, caseFileRows, receiptRows, definitions] =
     await Promise.all([
       db.select().from(users).where(eq(users.id, mission.userId)).limit(1),
       db.select().from(mandateVersions).where(eq(mandateVersions.missionId, missionId)).orderBy(desc(mandateVersions.version)),
@@ -1000,6 +1010,7 @@ export async function getMissionView(missionId: string) {
       db.select().from(auditEvents).where(eq(auditEvents.missionId, missionId)).orderBy(asc(auditEvents.sequence)),
       db.select().from(incidents).where(eq(incidents.missionId, missionId)).orderBy(desc(incidents.createdAt)),
       db.select().from(operatorCaseFiles).where(eq(operatorCaseFiles.missionId, missionId)).orderBy(desc(operatorCaseFiles.createdAt)),
+      db.select().from(weillipticCaseReceipts).where(eq(weillipticCaseReceipts.missionId, missionId)).orderBy(desc(weillipticCaseReceipts.createdAt)),
       db.select().from(agentDefinitions).orderBy(asc(agentDefinitions.key)),
     ]);
   const basketRow = basketRows[0];
@@ -1041,6 +1052,7 @@ export async function getMissionView(missionId: string) {
       findings: parseJson(incident.findingsJson),
     })),
     operatorCaseFiles: caseFileRows.map((caseFile) => ({ ...caseFile, payload: parseJson(caseFile.payloadJson) })),
+    receipts: receiptRows.map((receipt) => ({ ...receipt, tcrypt: receipt.tcryptJson ? parseJson(receipt.tcryptJson) : null, cerebrum: receipt.cerebrumJson ? parseJson(receipt.cerebrumJson) : null })),
     agents: definitions,
     auditVerification: await verifyAuditChain(missionId),
   };

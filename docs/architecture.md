@@ -77,8 +77,8 @@ The ACP complete-checkout lane accepts a Stripe Shared Payment Token only when a
 
 Operational traces are redacted. Restricted payloads live outside ordinary agent messages; those messages carry opaque references and commitments. Each material state change appends a canonical JSON audit event linked to the prior event hash. Evidence packages contain facts and provenance—not hidden chain-of-thought.
 
-## Recourse in the mainstream branch
+## Recourse in the Weilliptic branch
 
 The application-held D1/R2 chain is useful for reconstruction but remains under the operator’s control. For a dispute against the agent maker, Kraya creates `kraya.recourse-package.v1` with the user position, installed-agent release, original authority, challenged-action hash, investigator findings, and application event hash.
 
-The operator also persists one current case-file row per incident. The Recourse workbench can rewrite that row, narrative, payload, and hash. This is intentional: an internally consistent operator database is useful for operations but is not independent evidence in a user-versus-agent-maker dispute. The `weilliptic` branch adds the external proof layer.
+The operator persists one current case-file row per incident. The Recourse workbench can rewrite that row, narrative, payload, and hash. A wallet-signed receipt independently commits the original case hash. After the rewrite, the new local hash remains internally valid but no longer matches the receipt. TCrypt protects selected handoff fields by real `mask`/`unmask` calls, and the Cerebrum adapter starts a durable human-authority checkpoint when its current StepAgent contract is configured.
