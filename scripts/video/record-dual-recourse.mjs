@@ -61,6 +61,8 @@ left.setDefaultTimeout(40_000);
 right.setDefaultTimeout(40_000);
 const leftVideo = left.video();
 const rightVideo = right.video();
+let leftPath;
+let rightPath;
 
 try {
   await Promise.all([left.goto(leftUrl, { waitUntil: "networkidle" }), right.goto(rightUrl, { waitUntil: "networkidle" })]);
@@ -129,7 +131,7 @@ try {
     right.getByRole("heading", { name: "User vs. installed agent publisher" }).waitFor(),
   ]);
   const [leftCase, rightCase] = await Promise.all([missionView(left), missionView(right)]);
-  if (leftCase.receipts.length !== 0) throw new Error("The conventional lane leaked a receipt");
+  if ((leftCase.receipts ?? []).length !== 0) throw new Error("The conventional lane leaked a receipt");
   if (rightCase.receipts.length !== 1 || !rightCase.receipts[0].transactionTicket) throw new Error("The Weilliptic lane did not persist its receipt ticket");
   await Promise.all([reveal(left.locator(".recourse-story")), reveal(right.locator(".recourse-story"))]);
   await delay(12_000);
@@ -145,7 +147,7 @@ try {
     right.getByText("Tampering exposed: the case no longer matches", { exact: true }).waitFor(),
   ]);
   const [leftAfter, rightAfter] = await Promise.all([missionView(left), missionView(right)]);
-  if (!leftAfter.operatorCaseFiles[0]?.rewritten || leftAfter.receipts.length !== 0) throw new Error("The conventional rewrite test did not remain receipt-free");
+  if (!leftAfter.operatorCaseFiles[0]?.rewritten || (leftAfter.receipts ?? []).length !== 0) throw new Error("The conventional rewrite test did not remain receipt-free");
   if (rightAfter.receipts[0]?.tamperVerdict !== "Mismatch" || rightAfter.receipts[0]?.operatorCaseHash === rightAfter.operatorCaseFiles[0]?.currentHash) throw new Error("The Weilliptic receipt did not expose the rewritten case hash");
   await Promise.all([focus(left.locator(".proof-contrast")), focus(right.locator(".proof-contrast"))]);
   await delay(24_000);
@@ -153,10 +155,11 @@ try {
   await delay(8_000);
 } finally {
   await Promise.all([left.close(), right.close()]);
+  [leftPath, rightPath] = await Promise.all([leftVideo.path(), rightVideo.path()]);
   await Promise.all([leftContext.close(), rightContext.close()]);
   await browser.close();
 }
 
-await copyFile(await leftVideo.path(), path.join(outputDirectory, "kraya-conventional.webm"));
-await copyFile(await rightVideo.path(), path.join(outputDirectory, "kraya-weilliptic.webm"));
+await copyFile(leftPath, path.join(outputDirectory, "kraya-conventional.webm"));
+await copyFile(rightPath, path.join(outputDirectory, "kraya-weilliptic.webm"));
 console.log(JSON.stringify({ outputDirectory, conventional: path.join(outputDirectory, "kraya-conventional.webm"), weilliptic: path.join(outputDirectory, "kraya-weilliptic.webm") }, null, 2));

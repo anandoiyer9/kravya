@@ -8,11 +8,11 @@ The customer says an independently installed shopping assistant later reused tha
 
 On the left, those records and their hashes are useful, access-controlled application evidence. But the agent vendor remains the administrator of the database and logs. It can replace the narrative, recompute a new hash, and present a newly consistent story. The customer has no independent commitment proving which version existed first.
 
-On the right, the same original case is bound to a wallet-signed Weilliptic receipt. The receipt commits the installed agent identity, exact authority, challenged action, and original case hash without putting card data into the record.
+On the right, the same original case is submitted as a wallet-signed Weilliptic receipt commitment. It binds the installed agent identity, exact authority, challenged action, and original case hash without putting card data into the record. Once finalized on Weil, that independently held commitment is immutable.
 
 Now let the vendor rewrite the same database row on both sides.
 
-The mainstream record accepts a new narrative and a new valid local hash. The dispute remains a custody conflict. The Weilliptic receipt does not change. Its original commitment no longer matches the vendor’s rewritten file, so the substitution is exposed.
+The mainstream record accepts a new narrative and a new valid local hash. The dispute remains a custody conflict. The signed Weilliptic commitment still carries the original hash. It no longer matches the vendor’s rewritten file, so the substitution is exposed.
 
 TCrypt is the contract-gated boundary for masking sensitive inter-agent fields, while Cerebrum provides the durable human-authority checkpoint. Neither is confused with the receipt itself.
 
