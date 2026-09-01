@@ -182,6 +182,11 @@ export function KrayaApp() {
     body: JSON.stringify({ kind }),
   }));
   const rewriteCaseFile = () => mission && act("rewrite_case_file", () => requestJson(`/api/missions/${mission.mission.id}/incidents/rewrite`, { method: "POST" }));
+  const authorizeRecourse = (incidentId: string) => mission && act("authorize_recourse", () => requestJson(`/api/missions/${mission.mission.id}/incidents/${incidentId}/recourse`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ action: "dispute_charge", rationale: "I did not authorize the vehicle purchase and want the charge disputed." }),
+  }));
 
   const activeAgents = mission?.tasks.filter((task) => task.status === "running").length ?? 0;
   const completeAgents = mission?.tasks.filter((task) => task.status === "completed").length ?? 0;
@@ -251,7 +256,7 @@ export function KrayaApp() {
               {tab === "shop" && <ShopView mission={mission} busy={busy} approve={approve} checkout={checkout} />}
               {tab === "network" && <NetworkView mission={mission} />}
               {tab === "evidence" && <EvidenceView mission={mission} />}
-              {tab === "incidents" && <IncidentView mission={mission} busy={busy} investigate={investigate} rewriteCaseFile={rewriteCaseFile} />}
+              {tab === "incidents" && <IncidentView mission={mission} busy={busy} investigate={investigate} rewriteCaseFile={rewriteCaseFile} authorizeRecourse={authorizeRecourse} />}
             </div>
           </section>
         </>
@@ -345,7 +350,7 @@ function EvidenceView({ mission }: { mission: MissionView }) {
   </div>;
 }
 
-function IncidentView({ mission, busy, investigate, rewriteCaseFile }: { mission: MissionView; busy: string | null; investigate: (kind: string) => void; rewriteCaseFile: () => void }) {
+function IncidentView({ mission, busy, investigate, rewriteCaseFile, authorizeRecourse }: { mission: MissionView; busy: string | null; investigate: (kind: string) => void; rewriteCaseFile: () => void; authorizeRecourse: (incidentId: string) => void }) {
   const scenarios = [
     ["unauthorized_payment_reuse", "Furniture authority became a car purchase", "A downloaded commerce assistant reuses the customer’s authority to buy a $124,800 Porsche on eBay Motors."],
     ["color_handoff_ambiguity", "The color that changed in transit", "Trace whether orange-red became red-orange during an agent handoff."],
@@ -357,12 +362,12 @@ function IncidentView({ mission, busy, investigate, rewriteCaseFile }: { mission
   const receipt = featured ? mission.receipts.find((item) => item.incidentId === featured.id) : undefined;
   return <div className="incident-view"><div className="section-heading"><div><span className="eyebrow">Recourse workbench</span><h2>When the user and agent maker disagree</h2></div><p>The question is no longer whether an agent can buy. It is whether the customer can prove which agent acted, under what authority, and where it crossed the line.</p></div>
     <div className="scenario-grid">{scenarios.map(([kind, title, copy], index) => <article className={`scenario-card ${index === 0 ? "featured" : ""}`} key={kind}><span className="scenario-no">{index === 0 ? "Principal case" : `Case 0${index + 1}`}</span><h3>{title}</h3><p>{copy}</p><button onClick={() => investigate(kind)} disabled={Boolean(busy) || (["payment_scope_mismatch", "unauthorized_payment_reuse"].includes(kind) && mission.approvals.length === 0)}>{busy === kind ? "Building recourse case…" : index === 0 ? "Build operator case file →" : "Run reconstruction →"}</button></article>)}</div>
-    {featured && <RecourseResult incident={featured} caseFile={caseFile} receipt={receipt} busy={busy} rewriteCaseFile={rewriteCaseFile} />}
+    {featured && <RecourseResult incident={featured} caseFile={caseFile} receipt={receipt} busy={busy} rewriteCaseFile={rewriteCaseFile} authorizeRecourse={authorizeRecourse} />}
     {mission.incidents.some((incident) => incident.kind !== "unauthorized_payment_reuse") && <div className="findings-panel"><div className="panel-title"><div><span className="eyebrow">Other investigator findings</span><h3>Evidence reconstructions</h3></div></div>{mission.incidents.filter((incident) => incident.kind !== "unauthorized_payment_reuse").map((incident) => <article className="incident-result" key={incident.id}><div><Seal /><span><b>{titleCase(incident.kind)}</b><small>{new Date(incident.createdAt).toLocaleString()}</small></span></div><p>{incident.summary}</p><pre>{JSON.stringify(incident.findings, null, 2)}</pre></article>)}</div>}
   </div>;
 }
 
-function RecourseResult({ incident, caseFile, receipt, busy, rewriteCaseFile }: { incident: MissionView["incidents"][number]; caseFile?: OperatorCaseFile; receipt?: Receipt; busy: string | null; rewriteCaseFile: () => void }) {
+function RecourseResult({ incident, caseFile, receipt, busy, rewriteCaseFile, authorizeRecourse }: { incident: MissionView["incidents"][number]; caseFile?: OperatorCaseFile; receipt?: Receipt; busy: string | null; rewriteCaseFile: () => void; authorizeRecourse: (incidentId: string) => void }) {
   const finding = incident.findings as RecourseFinding;
   const mismatch = receipt?.tamperVerdict === "Mismatch";
   const finalized = receipt?.chainStatus === "Finalized";
@@ -378,7 +383,7 @@ function RecourseResult({ incident, caseFile, receipt, busy, rewriteCaseFile }: 
       <article className="maker-log"><span className="eyebrow">Operator-held case file</span><h4>{caseFile?.rewritten ? "The record now tells the maker’s story" : "The record currently supports the user"}</h4><p>{caseFile?.narrative}</p><code>revision {caseFile?.revision ?? 0} · hash {short(caseFile?.currentHash, 18)}</code><button onClick={rewriteCaseFile} disabled={Boolean(busy) || caseFile?.rewritten}>{busy === "rewrite_case_file" ? "Rewriting database…" : caseFile?.rewritten ? "Record rewritten" : "Let the vendor rewrite this log →"}</button></article>
       <article className={`weilliptic-proof ${finalized ? "finalized" : ""}`}><span className="eyebrow">Weilliptic receipt · {receipt?.chainStatus}</span><h4>{mismatch ? "Tampering exposed: the case no longer matches" : finalized ? "Finalized beyond the maker’s database" : "Signed commitment submitted; finality pending"}</h4><p>{mismatch ? `The current operator hash ${short(caseFile?.currentHash, 14)} differs from the receipt-bound hash ${short(receipt?.operatorCaseHash, 14)}. Rehashing the edited log cannot repair that external mismatch.` : "The receipt binds agent release, exact authority, challenged action, and the original case hash. Only finalized chain evidence is described as immutable."}</p><code>subject {short(receipt?.subjectHash, 20)}</code><code>{finalized ? `block ${receipt?.blockHeight} · batch ${short(receipt?.batchId, 12)}` : `ticket ${short(receipt?.transactionTicket, 20)}`}</code></article>
     </div>
-    <div className="recourse-footer"><div><span className="eyebrow">TCrypt handoff</span><p>{receipt?.tcrypt ? `${receipt.tcrypt.fields.length} protected fields completed an exact mask/unmask round trip; only tokens and commitments remain in the proof view.` : "TCrypt is fail-closed until a current contract is configured."}</p><code>{receipt?.tcrypt ? short(receipt.tcrypt.protectedHash, 18) : "not recorded"}</code></div><div><span className="eyebrow">Cerebrum authority</span><p>{receipt?.cerebrum ? `${receipt.cerebrum.status} at ${receipt.cerebrum.checkpoint}; recourse cannot auto-decide liability.` : "Cerebrum checkpoint is fail-closed until a current StepAgent is configured."}</p><code>{receipt?.cerebrum?.flowId ?? "not recorded"}</code></div></div>
+    <div className="recourse-footer"><div><span className="eyebrow">Protected case details</span><p>{receipt?.tcrypt ? `${receipt.tcrypt.fields.length} sensitive fields were exchanged without placing their original values in the case record.` : "Protected case details are unavailable."}</p><code>{receipt?.tcrypt ? short(receipt.tcrypt.protectedHash, 18) : "unavailable"}</code></div><div><span className="eyebrow">Your remedy decision</span><p>{receipt?.cerebrum?.status === "Done" ? "Your charge-dispute instruction has been recorded and released to the counterparty-resolution workflow." : "No refund or dispute can proceed until you choose the remedy."}</p><code>{receipt?.cerebrum?.flowId ?? "unavailable"}</code>{receipt?.cerebrum?.status === "Pending" && <button onClick={() => authorizeRecourse(incident.id)} disabled={Boolean(busy)}>{busy === "authorize_recourse" ? "Recording your decision…" : "Dispute this charge →"}</button>}</div></div>
     <div className="recourse-footer"><div><span className="eyebrow">Sensitive-data boundary</span><p>No raw card data is placed in the receipt. The agent received an opaque, one-use authority reference.</p></div><div><span className="eyebrow">Enterprise parallel</span><p>The same receipt pattern exposes later substitution after an agent exports restricted files or publishes an unauthorized website change.</p></div></div>
     <p className="truth-scope">A receipt establishes a testable commitment, identity, sequence, and integrity verdict. It does not prove every source fact or automatically decide fault, liability, or remedy.</p>
   </section>;

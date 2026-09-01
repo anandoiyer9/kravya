@@ -33,7 +33,14 @@ import {
 import { canonicalJson, id, isoNow, sha256 } from "./crypto";
 import { appendAudit, appendEvidence, verifyAuditChain } from "./ledger";
 import { resolveMandate } from "./openai";
-import { issueRecourseReceipt, protectWithTcrypt, startCerebrumCheckpoint } from "./weilliptic";
+import {
+  completeCerebrumCheckpoint,
+  type CerebrumProof,
+  type HumanRecourseDecision,
+  issueRecourseReceipt,
+  protectWithTcrypt,
+  startCerebrumCheckpoint,
+} from "./weilliptic";
 import { calculateMoney, chooseBasketItems, evaluatePolicy } from "./policy";
 
 const SYNTHETIC_USER_ID = "usr_maya";
@@ -953,9 +960,57 @@ export async function createIncident(missionId: string, kind: string) {
   });
   const receiptSubject = { application: "kraya", mission_ref: missionId, incident_ref: incidentId, agent_release_sha256: agent?.releaseHash ?? null, authority_sha256: approval?.approvalHash ?? null, challenged_action_sha256: action?.actionHash ?? null, operator_case_sha256: operatorCaseHash, previous_receipt_sha256: null };
   const tcrypt = await protectWithTcrypt({ user_claim: String(findings.userClaim ?? summary), authority_ref: String(approval?.id ?? ""), action_ref: String(action?.actionHash ?? "") }, ["user_claim", "authority_ref"]);
-  const cerebrum = await startCerebrumCheckpoint(incidentId.replaceAll("_", "-"), { action: String(action?.actionHash ?? task.outputHash), case: operatorCaseHash });
+  const cerebrum = await startCerebrumCheckpoint(incidentId.replaceAll("_", "-"), {
+    agentRelease: String(agent?.releaseHash ?? task.outputHash),
+    authority: String(approval?.approvalHash ?? task.outputHash),
+    challengedAction: String(action?.actionHash ?? task.outputHash),
+    operatorCase: operatorCaseHash,
+  });
   const receipt = await issueRecourseReceipt(receiptSubject, operatorCaseHash);
   await db.insert(weillipticCaseReceipts).values({ id: id("weil_receipt"), missionId, incidentId, receiptVersion: receipt.receiptVersion, subjectHash: receipt.subjectHash, operatorCaseHash, walletAddress: receipt.walletAddress, chainStatus: receipt.status, transactionTicket: receipt.transactionTicket, blockHeight: receipt.blockHeight, batchId: receipt.batchId, txIndex: receipt.txIndex, chainResultHash: receipt.chainResultHash, tamperVerdict: "Match", tcryptJson: tcrypt ? canonicalJson(tcrypt) : null, cerebrumJson: cerebrum ? canonicalJson(cerebrum) : null, recordedAt: receipt.recordedAt, createdAt: isoNow() });
+  return getMissionView(missionId);
+}
+
+export async function authorizeRecourse(
+  missionId: string,
+  incidentId: string,
+  action: HumanRecourseDecision["action"],
+  rationale: string,
+) {
+  await ensureDatabase();
+  const db = getDb();
+  const [receipt] = await db.select().from(weillipticCaseReceipts).where(and(
+    eq(weillipticCaseReceipts.missionId, missionId),
+    eq(weillipticCaseReceipts.incidentId, incidentId),
+  )).limit(1);
+  if (!receipt?.cerebrumJson) throw new Error("cerebrum_checkpoint_missing");
+  const proof = parseJson<CerebrumProof>(receipt.cerebrumJson);
+  const decidedAt = isoNow();
+  const decision: HumanRecourseDecision = {
+    reviewRef: id("recourse_review"),
+    action,
+    reviewerRefHash: await sha256({ missionId, role: "customer" }),
+    reviewerRole: "buyer",
+    rationaleHash: await sha256(rationale.trim() || "Customer requested recourse."),
+    decidedAt,
+  };
+  const completed = await completeCerebrumCheckpoint(proof, decision);
+  await db.update(weillipticCaseReceipts)
+    .set({ cerebrumJson: canonicalJson(completed) })
+    .where(eq(weillipticCaseReceipts.id, receipt.id));
+  await appendAudit({
+    missionId,
+    actorType: "customer",
+    actorId: SYNTHETIC_USER_ID,
+    action: "recourse.authority.recorded",
+    payload: {
+      incidentId,
+      reviewRef: decision.reviewRef,
+      action,
+      rationaleHash: decision.rationaleHash,
+      cerebrumContextHash: completed.contextHash,
+    },
+  });
   return getMissionView(missionId);
 }
 
