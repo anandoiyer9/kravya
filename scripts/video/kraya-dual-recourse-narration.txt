@@ -1,0 +1,21 @@
+This is Kraya, a working agentic commerce application, running the same purchase mission in two architectures: mainstream evidence on the left, and Weilliptic-backed evidence on the right.
+
+On both sides, the customer asks for a complete home office under fifteen hundred dollars. Bounded agents translate that request into an exact mandate, query two merchants, compare catalog snapshots, assemble a policy-compliant basket, and exchange typed handoffs. The customer—not an agent—approves one basket, one amount, one seller set, and one use of payment authority.
+
+The purchase workflow is the same. The difference appears when something goes wrong.
+
+The customer says an independently installed shopping assistant later reused that furniture authority to buy a one-hundred-twenty-four-thousand-eight-hundred-dollar Porsche on eBay Motors, under nonreturnable private-sale terms. Kraya reconstructs the installed agent release, the original approval, the challenged action, and every authority violation.
+
+On the left, those records and their hashes are useful, access-controlled application evidence. But the agent vendor remains the administrator of the database and logs. It can replace the narrative, recompute a new hash, and present a newly consistent story. The customer has no independent commitment proving which version existed first.
+
+On the right, the same original case is bound to a wallet-signed Weilliptic receipt. The receipt commits the installed agent identity, exact authority, challenged action, and original case hash without putting card data into the record.
+
+Now let the vendor rewrite the same database row on both sides.
+
+The mainstream record accepts a new narrative and a new valid local hash. The dispute remains a custody conflict. The Weilliptic receipt does not change. Its original commitment no longer matches the vendor’s rewritten file, so the substitution is exposed.
+
+TCrypt is the contract-gated boundary for masking sensitive inter-agent fields, while Cerebrum provides the durable human-authority checkpoint. Neither is confused with the receipt itself.
+
+A receipt does not automatically decide liability or force a refund. It gives the customer, vendor, marketplace, and reviewer a trustworthy record of what was committed before the dispute.
+
+On the left, Kraya can show what its systems currently log. On the right, Kraya can test that story against independent evidence. The difference is Weilliptic.
