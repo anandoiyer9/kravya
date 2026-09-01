@@ -269,7 +269,7 @@ function Landing({ intent, setIntent, begin, busy, runtime }: { intent: string; 
         <p>Kraya assembles complex purchases across merchants while preserving the exact instructions, offers, handoffs, approvals, and provider events behind every decision.</p>
         <div className="trust-line"><span><Seal /> Bounded agents</span><span><Seal /> Exact approval</span><span><Seal /> Verifiable lineage</span></div>
       </div>
-      <div className="hero-image"><Image src="/kraya-office.png" alt="Warm walnut home office with ergonomic chair and terracotta rug" fill priority sizes="(max-width: 760px) 100vw, 55vw" /><span className="image-note">The home office mission · 2 merchants · 9 agents</span></div>
+      <div className="hero-image"><Image src="/kraya-office.png" alt="Warm walnut home office with ergonomic chair and terracotta rug" fill priority unoptimized sizes="(max-width: 760px) 100vw, 55vw" /><span className="image-note">The home office mission · 2 merchants · 9 agents</span></div>
     </section>
     <section className="mandate-composer">
       <div className="composer-heading"><div><span className="eyebrow">Begin a purchase mission</span><h2>What should Kraya assemble?</h2></div><span className="provider-note">{runtime?.openai === "configured" ? "Natural-language interpretation configured" : "Curated scenario available · interpretation optional"}</span></div>

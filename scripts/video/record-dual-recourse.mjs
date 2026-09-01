@@ -10,8 +10,8 @@ const scriptDirectory = path.dirname(fileURLToPath(import.meta.url));
 const repositoryRoot = path.resolve(scriptDirectory, "../..");
 const outputDirectory = path.resolve(process.argv[2] ?? path.join(repositoryRoot, "outputs", "videos", "kraya-dual-recourse-2026-08-31"));
 const chromeExecutable = process.env.CHROME_EXECUTABLE ?? "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
-const leftUrl = process.env.KRAYA_CONVENTIONAL_URL ?? "http://127.0.0.1:4410/";
-const rightUrl = process.env.KRAYA_WEILLIPTIC_URL ?? "http://127.0.0.1:4411/";
+const leftUrl = process.env.KRAYA_CONVENTIONAL_URL ?? "http://localhost:4410/";
+const rightUrl = process.env.KRAYA_WEILLIPTIC_URL ?? "http://localhost:4411/";
 const delay = (milliseconds) => new Promise((resolve) => setTimeout(resolve, milliseconds));
 
 async function installRecordingStyles(page) {
