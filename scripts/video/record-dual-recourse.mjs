@@ -1,0 +1,162 @@
+#!/usr/bin/env node
+
+import { copyFile, mkdir } from "node:fs/promises";
+import path from "node:path";
+import process from "node:process";
+import { fileURLToPath } from "node:url";
+import { chromium } from "playwright-core";
+
+const scriptDirectory = path.dirname(fileURLToPath(import.meta.url));
+const repositoryRoot = path.resolve(scriptDirectory, "../..");
+const outputDirectory = path.resolve(process.argv[2] ?? path.join(repositoryRoot, "outputs", "videos", "kraya-dual-recourse-2026-08-31"));
+const chromeExecutable = process.env.CHROME_EXECUTABLE ?? "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
+const leftUrl = process.env.KRAYA_CONVENTIONAL_URL ?? "http://127.0.0.1:4410/";
+const rightUrl = process.env.KRAYA_WEILLIPTIC_URL ?? "http://127.0.0.1:4411/";
+const delay = (milliseconds) => new Promise((resolve) => setTimeout(resolve, milliseconds));
+
+async function installRecordingStyles(page) {
+  await page.addStyleTag({ content: `
+    html { scroll-behavior: smooth !important; }
+    body { cursor: default !important; }
+    * { scrollbar-width: none !important; }
+    *::-webkit-scrollbar { display: none !important; }
+    .recording-focus { outline: 3px solid #53bca3 !important; outline-offset: 3px !important; }
+  ` });
+}
+
+async function focus(locator) {
+  await locator.evaluate((element) => {
+    document.querySelectorAll(".recording-focus").forEach((candidate) => candidate.classList.remove("recording-focus"));
+    element.classList.add("recording-focus");
+  });
+}
+
+async function reveal(locator) {
+  await locator.scrollIntoViewIfNeeded();
+  await delay(650);
+  await focus(locator);
+}
+
+async function missionView(page) {
+  return page.evaluate(async () => {
+    const missionId = new URLSearchParams(location.search).get("mission");
+    if (!missionId) throw new Error("mission query parameter is missing");
+    const response = await fetch(`/api/missions/${missionId}`);
+    if (!response.ok) throw new Error(`mission read returned ${response.status}`);
+    return response.json();
+  });
+}
+
+await mkdir(outputDirectory, { recursive: true });
+const rawDirectory = path.join(outputDirectory, "raw");
+await mkdir(rawDirectory, { recursive: true });
+
+const browser = await chromium.launch({ executablePath: chromeExecutable, headless: true, args: ["--hide-scrollbars", "--disable-infobars", "--font-render-hinting=none"] });
+const videoOptions = { dir: rawDirectory, size: { width: 960, height: 1034 } };
+const leftContext = await browser.newContext({ viewport: { width: 960, height: 1034 }, recordVideo: videoOptions, colorScheme: "light" });
+const rightContext = await browser.newContext({ viewport: { width: 960, height: 1034 }, recordVideo: videoOptions, colorScheme: "light" });
+const left = await leftContext.newPage();
+const right = await rightContext.newPage();
+left.setDefaultTimeout(40_000);
+right.setDefaultTimeout(40_000);
+const leftVideo = left.video();
+const rightVideo = right.video();
+
+try {
+  await Promise.all([left.goto(leftUrl, { waitUntil: "networkidle" }), right.goto(rightUrl, { waitUntil: "networkidle" })]);
+  await Promise.all([installRecordingStyles(left), installRecordingStyles(right)]);
+  await Promise.all([focus(left.locator(".mandate-composer")), focus(right.locator(".mandate-composer"))]);
+  await delay(7_000);
+
+  await Promise.all([
+    left.getByRole("button", { name: /Assemble my options/ }).click(),
+    right.getByRole("button", { name: /Assemble my options/ }).click(),
+  ]);
+  await Promise.all([
+    left.getByRole("heading", { name: "One room, two merchants" }).waitFor(),
+    right.getByRole("heading", { name: "One room, two merchants" }).waitFor(),
+  ]);
+  const [leftMission, rightMission] = await Promise.all([missionView(left), missionView(right)]);
+  if (leftMission.basket.totalCents !== rightMission.basket.totalCents || leftMission.tasks.length !== rightMission.tasks.length || leftMission.handoffs.length !== rightMission.handoffs.length) {
+    throw new Error("The two lanes did not produce the same commerce workflow");
+  }
+  await Promise.all([focus(left.locator(".mission-ribbon")), focus(right.locator(".mission-ribbon"))]);
+  await delay(7_000);
+  await Promise.all([reveal(left.locator(".product-grid")), reveal(right.locator(".product-grid"))]);
+  await delay(7_000);
+  await Promise.all([reveal(left.locator(".approval-layout")), reveal(right.locator(".approval-layout"))]);
+  await delay(6_000);
+  await Promise.all([
+    left.getByRole("button", { name: "Approve exact basket" }).click(),
+    right.getByRole("button", { name: "Approve exact basket" }).click(),
+  ]);
+  await Promise.all([
+    left.getByText("Authority recorded", { exact: true }).waitFor(),
+    right.getByText("Authority recorded", { exact: true }).waitFor(),
+  ]);
+  await delay(6_000);
+
+  await Promise.all([
+    left.getByRole("button", { name: "Agent network" }).click(),
+    right.getByRole("button", { name: "Agent network" }).click(),
+  ]);
+  await Promise.all([reveal(left.locator(".network-grid")), reveal(right.locator(".network-grid"))]);
+  await delay(8_000);
+  await Promise.all([reveal(left.locator(".handoff-panel")), reveal(right.locator(".handoff-panel"))]);
+  await delay(10_000);
+
+  await Promise.all([
+    left.getByRole("button", { name: /Evidence/ }).click(),
+    right.getByRole("button", { name: /Evidence/ }).click(),
+  ]);
+  await Promise.all([reveal(left.locator(".evidence-summary")), reveal(right.locator(".evidence-summary"))]);
+  await delay(7_000);
+  await Promise.all([reveal(left.locator(".timeline-panel")), reveal(right.locator(".timeline-panel"))]);
+  await delay(9_000);
+
+  await Promise.all([
+    left.getByRole("button", { name: "Recourse" }).click(),
+    right.getByRole("button", { name: "Recourse" }).click(),
+  ]);
+  await Promise.all([reveal(left.locator(".scenario-grid")), reveal(right.locator(".scenario-grid"))]);
+  await delay(8_000);
+  await Promise.all([
+    left.getByRole("button", { name: /Build operator case file/ }).click(),
+    right.getByRole("button", { name: /Build operator case file/ }).click(),
+  ]);
+  await Promise.all([
+    left.getByRole("heading", { name: "User vs. installed agent publisher" }).waitFor(),
+    right.getByRole("heading", { name: "User vs. installed agent publisher" }).waitFor(),
+  ]);
+  const [leftCase, rightCase] = await Promise.all([missionView(left), missionView(right)]);
+  if (leftCase.receipts.length !== 0) throw new Error("The conventional lane leaked a receipt");
+  if (rightCase.receipts.length !== 1 || !rightCase.receipts[0].transactionTicket) throw new Error("The Weilliptic lane did not persist its receipt ticket");
+  await Promise.all([reveal(left.locator(".recourse-story")), reveal(right.locator(".recourse-story"))]);
+  await delay(12_000);
+  await Promise.all([reveal(left.locator(".proof-contrast")), reveal(right.locator(".proof-contrast"))]);
+  await delay(13_000);
+
+  await Promise.all([
+    left.getByRole("button", { name: /Let the vendor rewrite this log/ }).click(),
+    right.getByRole("button", { name: /Let the vendor rewrite this log/ }).click(),
+  ]);
+  await Promise.all([
+    left.getByText("Record rewritten", { exact: true }).waitFor(),
+    right.getByText("Tampering exposed: the case no longer matches", { exact: true }).waitFor(),
+  ]);
+  const [leftAfter, rightAfter] = await Promise.all([missionView(left), missionView(right)]);
+  if (!leftAfter.operatorCaseFiles[0]?.rewritten || leftAfter.receipts.length !== 0) throw new Error("The conventional rewrite test did not remain receipt-free");
+  if (rightAfter.receipts[0]?.tamperVerdict !== "Mismatch" || rightAfter.receipts[0]?.operatorCaseHash === rightAfter.operatorCaseFiles[0]?.currentHash) throw new Error("The Weilliptic receipt did not expose the rewritten case hash");
+  await Promise.all([focus(left.locator(".proof-contrast")), focus(right.locator(".proof-contrast"))]);
+  await delay(24_000);
+  await Promise.all([reveal(left.locator(".recourse-footer").first()), reveal(right.locator(".recourse-footer").first())]);
+  await delay(8_000);
+} finally {
+  await Promise.all([left.close(), right.close()]);
+  await Promise.all([leftContext.close(), rightContext.close()]);
+  await browser.close();
+}
+
+await copyFile(await leftVideo.path(), path.join(outputDirectory, "kraya-conventional.webm"));
+await copyFile(await rightVideo.path(), path.join(outputDirectory, "kraya-weilliptic.webm"));
+console.log(JSON.stringify({ outputDirectory, conventional: path.join(outputDirectory, "kraya-conventional.webm"), weilliptic: path.join(outputDirectory, "kraya-weilliptic.webm") }, null, 2));
