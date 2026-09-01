@@ -2,8 +2,8 @@
 
 import process from "node:process";
 
-const conventionalUrl = process.env.KRAYA_CONVENTIONAL_URL ?? "http://127.0.0.1:4410";
-const weillipticUrl = process.env.KRAYA_WEILLIPTIC_URL ?? "http://127.0.0.1:4411";
+const conventionalUrl = process.env.KRAYA_CONVENTIONAL_URL ?? "http://localhost:4410";
+const weillipticUrl = process.env.KRAYA_WEILLIPTIC_URL ?? "http://localhost:4411";
 
 async function get(base, path) {
   const response = await fetch(`${base}${path}`);
