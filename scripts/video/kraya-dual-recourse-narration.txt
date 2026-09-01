@@ -1,21 +1,17 @@
-This is Kraya, a working agentic commerce application, running the same purchase mission in two architectures: mainstream evidence on the left, and Weilliptic-backed evidence on the right.
+This is Kraya, a working agentic-commerce application. The same furniture mission is running side by side: mainstream evidence on the left, and Weilliptic-backed evidence on the right.
 
-On both sides, the customer asks for a complete home office under fifteen hundred dollars. Bounded agents translate that request into an exact mandate, query two merchants, compare catalog snapshots, assemble a policy-compliant basket, and exchange typed handoffs. The customer—not an agent—approves one basket, one amount, one seller set, and one use of payment authority.
+The customer asks for a complete home office under fifteen hundred dollars. Bounded agents turn that request into an exact mandate, compare two merchants, assemble a compliant basket, and exchange purpose-limited handoffs. The customer alone approves one basket, one amount, approved sellers, and one use of payment authority.
 
-The purchase workflow is the same. The difference appears when something goes wrong.
+Then an independently installed shopping assistant reuses that authority to buy a one-hundred-twenty-four-thousand-eight-hundred-dollar Porsche on eBay Motors, under nonreturnable terms. Now the customer and the agent maker disagree about what happened.
 
-The customer says an independently installed shopping assistant later reused that furniture authority to buy a one-hundred-twenty-four-thousand-eight-hundred-dollar Porsche on eBay Motors, under nonreturnable private-sale terms. Kraya reconstructs the installed agent release, the original approval, the challenged action, and every authority violation.
+Both versions reconstruct the installed agent, original approval, challenged purchase, and authority violations. On the left, Kraya stores a useful provider-managed case history with a valid hash. But the provider is also a party to the dispute.
 
-On the left, those records and their hashes are useful, access-controlled application evidence. But the agent vendor remains the administrator of the database and logs. It can replace the narrative, recompute a new hash, and present a newly consistent story. The customer has no independent commitment proving which version existed first.
+On the right, TCrypt protects the sensitive fields exchanged between agents; the original values never appear in the case record. Cerebrum pauses the remedy at the customer boundary and resumes only when the customer chooses to dispute the charge.
 
-On the right, the same original case is submitted as a wallet-signed Weilliptic receipt commitment. It binds the installed agent identity, exact authority, challenged action, and original case hash without putting card data into the record. Once finalized on Weil, that independently held commitment is immutable.
+Most importantly, a finalized Weilliptic receipt preserves the original case commitment outside the provider’s logs.
 
-Now let the vendor rewrite the same database row on both sides.
+Now the vendor rewrites the same database row. The mainstream app accepts revision two and its fresh local hash. Its current record still passes its own integrity check. The Weilliptic receipt still carries the original hash, so the mismatch immediately exposes the substitution.
 
-The mainstream record accepts a new narrative and a new valid local hash. The dispute remains a custody conflict. The signed Weilliptic commitment still carries the original hash. It no longer matches the vendor’s rewritten file, so the substitution is exposed.
+The receipt does not automatically decide liability or force a refund. It gives the customer, agent maker, marketplace, and reviewer shared evidence of what was committed before the dispute.
 
-TCrypt is the contract-gated boundary for masking sensitive inter-agent fields, while Cerebrum provides the durable human-authority checkpoint. Neither is confused with the receipt itself.
-
-A receipt does not automatically decide liability or force a refund. It gives the customer, vendor, marketplace, and reviewer a trustworthy record of what was committed before the dispute.
-
-On the left, Kraya can show what its systems currently log. On the right, Kraya can test that story against independent evidence. The difference is Weilliptic.
+On the left, Kraya shows what the provider currently records. On the right, it can prove when that story no longer matches the original. The difference is Weilliptic.
