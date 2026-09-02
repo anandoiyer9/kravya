@@ -4,7 +4,7 @@ set -eu
 script_directory=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 repository_root=$(CDPATH= cd -- "$script_directory/../.." && pwd)
 output_directory=${1:-"$repository_root/outputs/videos/kraya-challenged-purchase-2026-09-01"}
-narration_file=${2:-"$output_directory/kraya-narration.mp3"}
+narration_file=${2:-"$output_directory/narration-deepgram-jupiter.mp3"}
 output_file=${3:-"$output_directory/Kraya-Challenged-Purchase-Conventional-vs-Weilliptic-HD.mp4"}
 ffmpeg_bin=${KRAYA_FFMPEG_BIN:-/opt/homebrew/opt/ffmpeg-full/bin/ffmpeg}
 [ -x "$ffmpeg_bin" ] || ffmpeg_bin=ffmpeg
