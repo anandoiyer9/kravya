@@ -1,17 +1,23 @@
-This is Kraya, a working agentic-commerce application. The same furniture mission is running side by side: mainstream evidence on the left, and Weilliptic-backed evidence on the right.
+This is Kraya, examining a challenged purchase in two architectures: provider-managed evidence on the left, and Weilliptic-backed evidence on the right.
 
-The customer asks for a complete home office under fifteen hundred dollars. Bounded agents turn that request into an exact mandate, compare two merchants, assemble a compliant basket, and exchange purpose-limited handoffs. The customer alone approves one basket, one amount, approved sellers, and one use of payment authority.
+The customer authorized one home-office basket under fifteen hundred dollars, from approved sellers, with a single use of payment authority. Later, an independently installed shopping assistant used that authority to buy a one-hundred-twenty-four-thousand-eight-hundred-dollar Porsche on eBay Motors under nonreturnable terms.
 
-Then an independently installed shopping assistant reuses that authority to buy a one-hundred-twenty-four-thousand-eight-hundred-dollar Porsche on eBay Motors, under nonreturnable terms. Now the customer and the agent maker disagree about what happened.
+The customer says, “I never authorized this car.” The agent publisher disputes responsibility.
 
-Both versions reconstruct the installed agent, original approval, challenged purchase, and authority violations. On the left, Kraya stores a useful provider-managed case history with a valid hash. But the provider is also a party to the dispute.
+Both systems open the same counterparty case. They identify the installed agent and its release, reconstruct the customer’s exact approval, connect the challenged purchase, and show every way the action exceeded the mandate.
 
-On the right, TCrypt protects the sensitive fields exchanged between agents; the original values never appear in the case record. Cerebrum pauses the remedy at the customer boundary and resumes only when the customer chooses to dispute the charge.
+That explains what Kraya currently knows. But a dispute creates a harder question: can either party prove that this is the record that existed before the disagreement began?
 
-Most importantly, a finalized Weilliptic receipt preserves the original case commitment outside the provider’s logs.
+On the conventional side, the provider retains a useful case history and a valid local hash. Those controls support operations and investigation. But the record, its revision history, and the service that verifies it remain inside the provider’s administrative boundary. A sufficiently privileged administrator, compromised service, or rogue agent can replace the material and compute a new internally consistent hash.
 
-Now the vendor rewrites the same database row. The mainstream app accepts revision two and its fresh local hash. Its current record still passes its own integrity check. The Weilliptic receipt still carries the original hash, so the mismatch immediately exposes the substitution.
+On the Weilliptic side, TCrypt protects the sensitive fields exchanged across agent boundaries. Cerebrum persists the remedy checkpoint and releases it only after the customer chooses to dispute the charge. The receipt binds the installed-agent release, exact customer authority, challenged action, and original case commitment. The interface exposes the finalized chain state, block evidence, and commitment needed by an independent reviewer.
 
-The receipt does not automatically decide liability or force a refund. It gives the customer, agent maker, marketplace, and reviewer shared evidence of what was committed before the dispute.
+Now let the vendor modify the same case material on both sides.
 
-On the left, Kraya shows what the provider currently records. On the right, it can prove when that story no longer matches the original. The difference is Weilliptic.
+On the left, revision two validates against its new local hash. The provider can show what its system says now, but the two parties still have a custody conflict over what it said before.
+
+On the right, the edited case no longer matches the finalized receipt. Verification fails immediately, while the original Weilliptic commitment remains unchanged.
+
+The receipt does not decide liability or force a refund. It establishes which agent, authority, action, and evidence were committed at that moment, so the customer, publisher, marketplace, and payment provider can seek recourse from a trustworthy history.
+
+An internal log explains the provider’s current story. A Weilliptic receipt proves when that story changed. The difference is Weilliptic.
